@@ -1,17 +1,17 @@
 /* ==========================================================================
-   李俊颖 · 个人作品展 —— 交互脚本
+   李俊颖 · 个人主页 —— 交互脚本
    目录
      00 环境探测与工具
      01 顶栏 / 滚动进度 / 回到顶部
      02 移动端菜单
      03 滚动高亮与导航指示器
      04 入场动效
-     05 首屏：逐字流光 + 打字机
-     06 粒子背景（Canvas）
-     07 卡片聚光 + 3D 倾斜 + 光标光晕
-     08 作品索引：搜索 + 场景筛选
+     05 首屏：逐字流光 + 轮播短语
+     06 卡片柔光 + 3D 倾斜
+     07 关键词跑马灯
+     08 全部项目：搜索 + 场景筛选
      09 复制微信号
-     10 作品图片加载失败兜底 / 图标字体兜底
+     10 项目图片加载失败兜底 / 图标字体兜底
    所有动效都遵循系统的「减少动态效果」设置。
    ========================================================================== */
 (function () {
@@ -227,7 +227,7 @@
         revealTargets.forEach(function (el) { el.classList.add('is-in'); });
     }
 
-    /* ---------- 05 首屏：逐字流光 + 打字机 ---------- */
+    /* ---------- 05 首屏：逐字流光 + 轮播短语 ---------- */
     var nameEl = doc.querySelector('[data-split]');
     if (nameEl) {
         var nameText = nameEl.textContent;
@@ -244,227 +244,39 @@
         nameEl.classList.add('is-split');
     }
 
-    (function initTypewriter() {
+    (function initPhraseRotator() {
         var typeEl = doc.querySelector('[data-type]');
         if (!typeEl || reducedMotion) return;
 
-        var phrases = ['Multi-Agent 系统', '大模型应用工程化落地', '门店运营自动化', 'Text-to-SQL · RAG', '一个人 + AI = 无限可能'];
-        var phraseIndex = 0;
-        var charIndex = phrases[0].length;
-        var deleting = true;
+        var phrases = ['Multi-Agent 系统', '大模型应用工程化落地', '门店运营自动化', 'Text-to-SQL · RAG', 'AI Agent 智能体'];
+        var index = 0;
         var timer = null;
 
-        function tick() {
-            var current = phrases[phraseIndex];
-            charIndex += deleting ? -1 : 1;
-            typeEl.textContent = current.slice(0, charIndex);
-
-            var delay = deleting ? 42 : 88;
-            if (!deleting && charIndex >= current.length) {
-                deleting = true;
-                delay = 2000;
-            } else if (deleting && charIndex <= 0) {
-                deleting = false;
-                phraseIndex = (phraseIndex + 1) % phrases.length;
-                delay = 320;
-            }
-            timer = window.setTimeout(tick, delay);
+        function next() {
+            index = (index + 1) % phrases.length;
+            typeEl.textContent = phrases[index];
+            // 重新触发一次淡入上移动画
+            typeEl.classList.remove('is-in');
+            void typeEl.offsetWidth;
+            typeEl.classList.add('is-in');
+            timer = window.setTimeout(next, 2800);
         }
+        timer = window.setTimeout(next, 2800);
 
-        timer = window.setTimeout(tick, 2600);
-        // 标签页切到后台时停表，回来再继续，避免回来后一串乱跳
+        // 标签页切到后台时停表，回来再继续
         doc.addEventListener('visibilitychange', function () {
             if (doc.hidden) {
                 window.clearTimeout(timer);
             } else {
                 window.clearTimeout(timer);
-                timer = window.setTimeout(tick, 600);
+                timer = window.setTimeout(next, 900);
             }
         });
     })();
 
-    /* ---------- 06 粒子背景（Canvas） ---------- */
-    (function initBackground() {
-        var canvas = doc.getElementById('bg-canvas');
-        if (!canvas || !canvas.getContext) return;
-        var ctx = canvas.getContext('2d');
-        var dpr = 1, w = 0, h = 0;
-        var particles = [];
-        var streaks = [];
-        var rafId = 0;
-        var nextStreak = 0;
-        var pointer = { x: -9999, y: -9999, tx: 0.5, ty: 0.5, cx: 0.5, cy: 0.5, active: false };
-
-        // 预渲染光点精灵：每帧只 drawImage，不使用 shadowBlur（后者在移动端很贵）
-        function makeSprite(rgb) {
-            var size = 64;
-            var sprite = doc.createElement('canvas');
-            sprite.width = size;
-            sprite.height = size;
-            var g = sprite.getContext('2d');
-            var grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-            grad.addColorStop(0, 'rgba(' + rgb + ', 1)');
-            grad.addColorStop(0.25, 'rgba(' + rgb + ', 0.55)');
-            grad.addColorStop(1, 'rgba(' + rgb + ', 0)');
-            g.fillStyle = grad;
-            g.fillRect(0, 0, size, size);
-            return sprite;
-        }
-        var sprites = ['168,146,255', '95,230,255', '255,194,122', '255,255,255'].map(makeSprite);
-
-        function build() {
-            var area = w * h;
-            var cap = finePointer ? 150 : 64;
-            var count = Math.round(Math.min(cap, Math.max(36, area / 15000)));
-            particles = [];
-            for (var i = 0; i < count; i++) {
-                particles.push({
-                    x: Math.random() * w,
-                    y: Math.random() * h,
-                    vx: (Math.random() - 0.5) * 0.16,
-                    vy: -(0.04 + Math.random() * 0.2),
-                    r: 1.2 + Math.random() * 3,
-                    alpha: 0.25 + Math.random() * 0.6,
-                    twinkle: Math.random() * Math.PI * 2,
-                    twinkleSpeed: 0.006 + Math.random() * 0.016,
-                    depth: 0.2 + Math.random() * 0.8,
-                    sprite: sprites[(Math.random() * sprites.length) | 0]
-                });
-            }
-        }
-
-        function resize() {
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
-            w = window.innerWidth;
-            h = window.innerHeight;
-            canvas.width = Math.round(w * dpr);
-            canvas.height = Math.round(h * dpr);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            build();
-        }
-
-        function spawnStreak() {
-            streaks.push({
-                x: Math.random() * w * 0.9,
-                y: Math.random() * h * 0.45,
-                len: 90 + Math.random() * 150,
-                speed: 7 + Math.random() * 6,
-                angle: 0.38 + Math.random() * 0.22,
-                life: 0,
-                maxLife: 70 + Math.random() * 45
-            });
-        }
-
-        function drawStreaks() {
-            for (var i = streaks.length - 1; i >= 0; i--) {
-                var s = streaks[i];
-                s.life++;
-                s.x += Math.cos(s.angle) * s.speed;
-                s.y += Math.sin(s.angle) * s.speed;
-                var k = s.life / s.maxLife;
-                var alpha = k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8;
-                var tailX = s.x - Math.cos(s.angle) * s.len;
-                var tailY = s.y - Math.sin(s.angle) * s.len;
-                var grad = ctx.createLinearGradient(s.x, s.y, tailX, tailY);
-                grad.addColorStop(0, 'rgba(200, 244, 255, ' + (0.85 * alpha).toFixed(3) + ')');
-                grad.addColorStop(1, 'rgba(139, 108, 255, 0)');
-                ctx.strokeStyle = grad;
-                ctx.lineWidth = 1.6;
-                ctx.lineCap = 'round';
-                ctx.beginPath();
-                ctx.moveTo(s.x, s.y);
-                ctx.lineTo(tailX, tailY);
-                ctx.stroke();
-                if (s.life >= s.maxLife) streaks.splice(i, 1);
-            }
-        }
-
-        function draw() {
-            ctx.clearRect(0, 0, w, h);
-            var offsetX = (pointer.cx - 0.5) * 38;
-            var offsetY = (pointer.cy - 0.5) * 30;
-
-            for (var i = 0; i < particles.length; i++) {
-                var p = particles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                if (p.y < -12) { p.y = h + 12; p.x = Math.random() * w; }
-                if (p.x < -12) p.x = w + 12;
-                else if (p.x > w + 12) p.x = -12;
-
-                // 指针靠近时把粒子轻轻推开
-                if (pointer.active) {
-                    var dx = p.x - pointer.x;
-                    var dy = p.y - pointer.y;
-                    var distSq = dx * dx + dy * dy;
-                    if (distSq < 19600 && distSq > 0.01) {
-                        var dist = Math.sqrt(distSq);
-                        var push = (1 - dist / 140) * 0.9;
-                        p.x += (dx / dist) * push;
-                        p.y += (dy / dist) * push;
-                    }
-                }
-
-                p.twinkle += p.twinkleSpeed;
-                ctx.globalAlpha = p.alpha * (0.55 + 0.45 * Math.sin(p.twinkle));
-                var size = p.r * (1 + p.depth * 0.6);
-                var px = p.x + offsetX * p.depth;
-                var py = p.y + offsetY * p.depth;
-                ctx.drawImage(p.sprite, px - size, py - size, size * 2, size * 2);
-            }
-            ctx.globalAlpha = 1;
-            drawStreaks();
-        }
-
-        function frame(now) {
-            rafId = window.requestAnimationFrame(frame);
-            pointer.cx += (pointer.tx - pointer.cx) * 0.05;
-            pointer.cy += (pointer.ty - pointer.cy) * 0.05;
-            if (now > nextStreak) {
-                spawnStreak();
-                nextStreak = now + 3500 + Math.random() * 5500;
-            }
-            draw();
-        }
-
-        resize();
-
-        if (finePointer) {
-            window.addEventListener('pointermove', function (event) {
-                pointer.x = event.clientX;
-                pointer.y = event.clientY;
-                pointer.tx = event.clientX / Math.max(1, w);
-                pointer.ty = event.clientY / Math.max(1, h);
-                pointer.active = true;
-            }, { passive: true });
-            root.addEventListener('pointerleave', function () { pointer.active = false; });
-        }
-
-        if (reducedMotion) {
-            // 减少动态效果：只画一帧静态星尘
-            draw();
-            window.addEventListener('resize', rafThrottle(function () { resize(); draw(); }));
-            return;
-        }
-
-        nextStreak = window.performance.now() + 2600;
-        rafId = window.requestAnimationFrame(frame);
-
-        var onResize = rafThrottle(resize);
-        window.addEventListener('resize', onResize);
-        // 标签页隐藏时停掉循环，省电
-        doc.addEventListener('visibilitychange', function () {
-            if (doc.hidden) {
-                if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
-            } else if (!rafId) {
-                rafId = window.requestAnimationFrame(frame);
-            }
-        });
-    })();
-
-    /* ---------- 07 卡片聚光 + 3D 倾斜 + 光标光晕 ---------- */
+    /* ---------- 06 卡片柔光 + 3D 倾斜 ---------- */
     if (finePointer) {
-        // 聚光：把指针在卡片内的坐标写进 --mx / --my，卡片用径向渐变渲染
+        // 柔光：把指针在卡片内的坐标写进 --mx / --my，卡片用径向渐变渲染
         doc.addEventListener('pointermove', function (event) {
             var el = event.target && event.target.closest ? event.target.closest('.spot') : null;
             if (!el) return;
@@ -488,8 +300,8 @@
                     var rect = el.getBoundingClientRect();
                     var px = (event.clientX - rect.left) / rect.width - 0.5;
                     var py = (event.clientY - rect.top) / rect.height - 0.5;
-                    rotateX = -py * 9;
-                    rotateY = px * 11;
+                    rotateX = -py * 8;
+                    rotateY = px * 10;
                     if (!raf) raf = window.requestAnimationFrame(apply);
                 });
                 el.addEventListener('pointerenter', function () { el.style.transition = ''; });
@@ -503,46 +315,22 @@
         }
     }
 
-    (function initCursorGlow() {
-        var glow = doc.querySelector('.cursor-glow');
-        if (!glow) return;
-        if (!finePointer || reducedMotion) {
-            glow.remove();
-            return;
-        }
-        var targetX = window.innerWidth / 2;
-        var targetY = window.innerHeight / 2;
-        var currentX = targetX;
-        var currentY = targetY;
-        var raf = 0;
-        var enabled = false;
-
-        function loop() {
-            currentX += (targetX - currentX) * 0.14;
-            currentY += (targetY - currentY) * 0.14;
-            glow.style.transform = 'translate3d(' + currentX.toFixed(1) + 'px, ' + currentY.toFixed(1) + 'px, 0)';
-            if (Math.abs(targetX - currentX) > 0.4 || Math.abs(targetY - currentY) > 0.4) {
-                raf = window.requestAnimationFrame(loop);
-            } else {
-                raf = 0;
-            }
-        }
-        window.addEventListener('pointermove', function (event) {
-            targetX = event.clientX;
-            targetY = event.clientY;
-            if (!enabled) {
-                enabled = true;
-                glow.classList.add('is-on');
-            }
-            if (!raf) raf = window.requestAnimationFrame(loop);
-        }, { passive: true });
-        root.addEventListener('pointerleave', function () {
-            enabled = false;
-            glow.classList.remove('is-on');
-        });
+    /* ---------- 07 关键词跑马灯 ---------- */
+    // 复制一份标签列表拼成两段，CSS 把整条轨道平移 50% 实现无缝循环；
+    // 复制的那份对读屏隐藏。没有 JS 时关键词就是一行普通的换行标签。
+    (function initMarquee() {
+        var marquee = doc.querySelector('[data-marquee]');
+        if (!marquee || reducedMotion) return;
+        var track = marquee.querySelector('.marquee__track');
+        var list = track && track.querySelector('.tags');
+        if (!track || !list) return;
+        var clone = list.cloneNode(true);
+        clone.setAttribute('aria-hidden', 'true');
+        track.appendChild(clone);
+        marquee.classList.add('is-ready');
     })();
 
-    /* ---------- 08 作品索引：搜索 + 场景筛选 ---------- */
+    /* ---------- 08 全部项目：搜索 + 场景筛选 ---------- */
     // 状态只有一份（state），列表、计数、按钮激活态与地址栏都由它渲染。
     var searchForm = doc.querySelector('[data-works-tools]');
     var searchInput = doc.querySelector('[data-works-search]');
@@ -617,12 +405,12 @@
             if (terms.length) filters.push('关键词「' + state.q.trim() + '」');
             if (statusLine) {
                 statusLine.textContent = shown === rows.length
-                    ? '显示全部 ' + rows.length + ' 件作品'
-                    : '显示 ' + shown + ' 件作品，共 ' + rows.length + ' 件' + (filters.length ? '（' + filters.join('，') + '）' : '');
+                    ? '显示全部 ' + rows.length + ' 个项目'
+                    : '显示 ' + shown + ' 个项目，共 ' + rows.length + ' 个' + (filters.length ? '（' + filters.join('，') + '）' : '');
             }
             if (emptyBlock) emptyBlock.hidden = shown !== 0;
             if (emptyHint) {
-                emptyHint.textContent = '没有作品同时满足' + filters.join('与') + '。可以换一个关键词，或清除筛选查看全部 ' + rows.length + ' 件作品。';
+                emptyHint.textContent = '没有项目同时满足' + filters.join('与') + '。可以换一个关键词，或清除筛选查看全部 ' + rows.length + ' 个项目。';
             }
 
             // 把状态写回地址栏，便于分享与刷新后保持
@@ -731,7 +519,7 @@
         });
     });
 
-    /* ---------- 10 作品图片加载失败兜底 / 图标字体兜底 ---------- */
+    /* ---------- 10 项目图片加载失败兜底 / 图标字体兜底 ---------- */
     // 图片加载失败：原位换成一段带图框的说明文字（替代文字 + 提示），图注与署名原样保留
     toArray(doc.querySelectorAll('img.plate--photo')).forEach(function (img) {
         function showFallback() {
