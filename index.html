@@ -41,6 +41,15 @@
 <body>
     <a class="skip-link" href="#main">跳到主要内容</a>
 
+    <!-- 全站环境光背景：流动的彩色光斑 + 极淡点阵（纯装饰，对读屏隐藏） -->
+    <div class="ambient" aria-hidden="true">
+        <span class="ambient__blob ambient__blob--violet"></span>
+        <span class="ambient__blob ambient__blob--pink"></span>
+        <span class="ambient__blob ambient__blob--sky"></span>
+        <span class="ambient__blob ambient__blob--sunset"></span>
+        <span class="ambient__dots"></span>
+    </div>
+
     <!-- 顶栏 -->
     <header class="site-header" data-header>
         <div class="site-header__bar shell">
@@ -73,13 +82,34 @@
     <main id="main" tabindex="-1">
         <!-- 首屏 -->
         <section class="hero" id="top" aria-labelledby="masthead-title">
-            <!-- 首屏背景：流动的高饱和色块（纯装饰） -->
+            <!-- 首屏背景：流动的高饱和色块 + 流光带 + 扫光（纯装饰） -->
             <div class="hero__bg" aria-hidden="true">
                 <span class="hero__blob hero__blob--violet"></span>
                 <span class="hero__blob hero__blob--pink"></span>
                 <span class="hero__blob hero__blob--sky"></span>
                 <span class="hero__blob hero__blob--sunset"></span>
                 <span class="hero__dots"></span>
+                <span class="hero__scrim"></span>
+                <svg class="hero__ribbons" viewBox="0 0 1440 600" preserveAspectRatio="none" focusable="false">
+                    <defs>
+                        <linearGradient id="ribbon-cool" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stop-color="#16a9f3"></stop>
+                            <stop offset="0.5" stop-color="#6f2cf5"></stop>
+                            <stop offset="1" stop-color="#f52c6b"></stop>
+                        </linearGradient>
+                        <linearGradient id="ribbon-warm" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stop-color="#ff7045"></stop>
+                            <stop offset="0.5" stop-color="#f52c6b"></stop>
+                            <stop offset="1" stop-color="#6f2cf5"></stop>
+                        </linearGradient>
+                    </defs>
+                    <path class="hero__ribbon-band" d="M-120,430 C220,250 480,570 780,380 C1080,190 1320,470 1560,300" stroke="url(#ribbon-cool)" />
+                    <path class="hero__ribbon-band hero__ribbon-band--2" d="M-120,300 C240,470 520,150 820,340 C1120,530 1340,210 1560,380" stroke="url(#ribbon-warm)" />
+                    <path class="hero__ribbon-line" d="M-120,430 C220,250 480,570 780,380 C1080,190 1320,470 1560,300" stroke="url(#ribbon-cool)" />
+                    <path class="hero__ribbon-line hero__ribbon-line--2" d="M-120,300 C240,470 520,150 820,340 C1120,530 1340,210 1560,380" stroke="url(#ribbon-warm)" />
+                </svg>
+                <span class="hero__streak"></span>
+                <span class="hero__streak hero__streak--2"></span>
             </div>
 
             <div class="shell hero__grid">
@@ -126,6 +156,9 @@
 
         <!-- 01 关于我 -->
         <section class="section" id="about" tabindex="-1" aria-labelledby="about-title">
+            <span class="deco deco--ring deco--tr" aria-hidden="true"></span>
+            <span class="deco deco--plus deco--bl" aria-hidden="true"></span>
+            <span class="deco deco--dot deco--ml" aria-hidden="true"></span>
             <div class="shell">
                 <header class="sec-head" data-reveal>
                     <p class="sec-head__num">01</p>
@@ -190,6 +223,8 @@
 
         <!-- 02 精选项目：围绕自我介绍里点名的三个场景展开 -->
         <section class="section section--tint" id="projects" tabindex="-1" aria-labelledby="projects-title">
+            <span class="deco deco--ring deco--tl" aria-hidden="true"></span>
+            <span class="deco deco--dot deco--br" aria-hidden="true"></span>
             <div class="shell">
                 <header class="sec-head" data-reveal>
                     <p class="sec-head__num">02</p>
@@ -319,6 +354,8 @@
 
         <!-- 03 全部项目：可搜索、按场景筛选 -->
         <section class="section" id="works" tabindex="-1" aria-labelledby="works-title">
+            <span class="deco deco--plus deco--tr" aria-hidden="true"></span>
+            <span class="deco deco--ring deco--bl" aria-hidden="true"></span>
             <div class="shell">
                 <header class="sec-head" data-reveal>
                     <p class="sec-head__num">03</p>
@@ -484,6 +521,8 @@
 
         <!-- 04 技术栈（沿用原站锚点 #skills） -->
         <section class="section section--tint" id="skills" tabindex="-1" aria-labelledby="skills-title">
+            <span class="deco deco--ring deco--br" aria-hidden="true"></span>
+            <span class="deco deco--dot deco--tl" aria-hidden="true"></span>
             <div class="shell">
                 <header class="sec-head" data-reveal>
                     <p class="sec-head__num">04</p>
@@ -543,6 +582,8 @@
 
         <!-- 05 联系我（沿用原站锚点 #contact） -->
         <section class="section" id="contact" tabindex="-1" aria-labelledby="contact-title">
+            <span class="deco deco--plus deco--tl" aria-hidden="true"></span>
+            <span class="deco deco--ring deco--br" aria-hidden="true"></span>
             <div class="shell">
                 <header class="sec-head" data-reveal>
                     <p class="sec-head__num">05</p>
