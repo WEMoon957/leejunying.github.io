@@ -1,18 +1,15 @@
 /* ==========================================================================
    李俊颖 · 个人主页 —— 交互脚本
    目录
-     00 环境探测与工具
-     01 顶栏 / 滚动进度 / 回到顶部
+     00 工具
+     01 回到顶部
      02 移动端菜单
-     03 滚动高亮与导航指示器
+     03 当前分区高亮
      04 入场动效
-     05 首屏：逐字流光 + 轮播短语
-     06 卡片柔光 + 3D 倾斜
-     07 关键词跑马灯
-     08 全部项目：搜索 + 场景筛选
-     09 复制微信号
-     10 项目图片加载失败兜底 / 图标字体兜底
-   所有动效都遵循系统的「减少动态效果」设置。
+     05 全部项目：搜索 + 场景筛选
+     06 复制微信号
+     07 项目图片加载失败兜底
+   所有动效都遵循系统的「减少动态效果」设置；关闭 JS 时页面仍可完整阅读。
    ========================================================================== */
 (function () {
     'use strict';
@@ -20,13 +17,11 @@
     var doc = document;
     var root = doc.documentElement;
 
-    /* ---------- 00 环境探测与工具 ---------- */
+    /* ---------- 00 工具 ---------- */
     var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-    var fineQuery = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
     var reducedMotion = !!motionQuery && motionQuery.matches;
-    var finePointer = !!fineQuery && fineQuery.matches;
 
-    // 把高频事件（scroll / resize / pointermove）压到每帧一次
+    // 把高频事件（scroll / resize）压到每帧一次
     function rafThrottle(fn) {
         var ticking = false;
         return function () {
@@ -39,28 +34,15 @@
         };
     }
     function toArray(list) { return [].slice.call(list || []); }
-    function isDesktop() { return window.innerWidth >= 1024; }
 
-    /* ---------- 01 顶栏 / 滚动进度 / 回到顶部 ---------- */
-    var header = doc.querySelector('[data-header]');
-    var progressBar = doc.querySelector('[data-scroll-bar]');
+    /* ---------- 01 回到顶部 ---------- */
     var toTop = doc.querySelector('[data-to-top]');
-    var toTopBar = doc.querySelector('[data-to-top-bar]');
-    var RING_LENGTH = 119.38; // 2πr，r = 19
-
     function updateScrollUI() {
         var y = window.pageYOffset || root.scrollTop || 0;
-        var max = Math.max(1, root.scrollHeight - window.innerHeight);
-        var progress = Math.min(1, Math.max(0, y / max));
-
-        if (header) header.setAttribute('data-scrolled', y > 4 ? 'true' : 'false');
-        if (progressBar) progressBar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
         if (toTop) toTop.classList.toggle('is-visible', y > window.innerHeight * 0.6);
-        if (toTopBar) toTopBar.style.strokeDashoffset = (RING_LENGTH * (1 - progress)).toFixed(2);
     }
-    var onScroll = rafThrottle(updateScrollUI);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    window.addEventListener('scroll', rafThrottle(updateScrollUI), { passive: true });
+    window.addEventListener('resize', updateScrollUI);
     updateScrollUI();
 
     if (toTop) {
@@ -70,14 +52,10 @@
     }
 
     /* ---------- 02 移动端菜单 ---------- */
+    var header = doc.querySelector('[data-header]');
     var nav = doc.querySelector('[data-nav]');
     var navToggle = doc.querySelector('[data-menu-toggle]');
     var navLabel = navToggle && navToggle.querySelector('[data-menu-label]');
-
-    // 菜单项依次入场
-    toArray(doc.querySelectorAll('.nav-list > li')).forEach(function (item, index) {
-        item.style.setProperty('--i', index);
-    });
 
     function menuIsOpen() {
         return !!nav && nav.getAttribute('data-open') === 'true';
@@ -98,7 +76,6 @@
             if (open) header.setAttribute('data-menu-open', 'true');
             else header.removeAttribute('data-menu-open');
         }
-        root.classList.toggle('menu-open', open);
         if (focusToggle) navToggle.focus();
     }
     if (nav && navToggle) {
@@ -116,11 +93,11 @@
         doc.addEventListener('keydown', function (event) {
             if (event.key === 'Escape' && menuIsOpen()) setMenu(false, true);
         });
-        // 焦点移出菜单即收起，避免屏幕上留着一个“看不见”的展开面板
+        // 焦点移出菜单即收起，避免屏幕上留着一个"看不见"的展开面板
         doc.addEventListener('focusin', function (event) {
             if (menuIsOpen() && !nav.contains(event.target) && event.target !== navToggle) setMenu(false);
         });
-        var desktopQuery = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : null;
+        var desktopQuery = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
         if (desktopQuery && desktopQuery.addEventListener) {
             desktopQuery.addEventListener('change', function (event) {
                 if (event.matches) setMenu(false);
@@ -128,35 +105,15 @@
         }
     }
 
-    /* ---------- 03 滚动高亮与导航指示器 ---------- */
-    var navLinks = toArray(doc.querySelectorAll('.nav-list a[href^="#"]'));
+    /* ---------- 03 当前分区高亮 ---------- */
+    var navLinks = toArray(doc.querySelectorAll('.nav__list a[href^="#"]'));
     var spyTargets = navLinks.map(function (link) {
         return doc.getElementById((link.getAttribute('href') || '').slice(1));
     });
-    var spyReady = navLinks.length > 0 && spyTargets.every(Boolean);
-    var indicator = doc.querySelector('.nav-indicator');
     var currentId = null;
-    var spyTicking = false;
-
-    // 指示器跟随当前分区对应的导航项（桌面端）
-    function moveIndicator(link) {
-        if (!indicator) return;
-        if (!link || !isDesktop()) {
-            indicator.style.opacity = '0';
-            return;
-        }
-        var box = link.querySelector('span') || link;
-        // 链接自身是 position:relative，所以 span 的 offsetLeft 相对链接，需再加上链接相对导航的偏移
-        var left = link.offsetLeft + (box === link ? 0 : box.offsetLeft);
-        indicator.style.width = (box.offsetWidth + 28) + 'px';
-        indicator.style.transform = 'translate3d(' + (left - 14) + 'px, 0, 0)';
-        indicator.style.opacity = '1';
-    }
 
     function updateSpy() {
-        spyTicking = false;
-        updateScrollUI();
-
+        if (!navLinks.length || !spyTargets.every(Boolean)) return;
         var headerHeight = header ? header.offsetHeight : 0;
         var marker = window.pageYOffset + headerHeight + Math.min(window.innerHeight * 0.3, 240);
         var id = null;
@@ -170,51 +127,19 @@
         if (id === currentId) return;
 
         currentId = id;
-        var activeLink = null;
         navLinks.forEach(function (link) {
-            if (link.getAttribute('href') === '#' + id) {
-                link.setAttribute('aria-current', 'true');
-                activeLink = link;
-            } else {
-                link.removeAttribute('aria-current');
-            }
+            if (link.getAttribute('href') === '#' + id) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
         });
-        moveIndicator(activeLink);
     }
-    function requestSpyUpdate() {
-        if (spyTicking) return;
-        spyTicking = true;
-        window.requestAnimationFrame(updateSpy);
-    }
-    if (spyReady) {
-        window.addEventListener('scroll', requestSpyUpdate, { passive: true });
-        window.addEventListener('resize', function () {
-            // 断点切换后重新量一次指示器位置
-            currentId = null;
-            requestSpyUpdate();
-        });
-        updateSpy();
-    }
+    window.addEventListener('scroll', rafThrottle(updateSpy), { passive: true });
+    window.addEventListener('resize', updateSpy);
+    updateSpy();
 
     /* ---------- 04 入场动效 ---------- */
-    // 组内元素依次延迟；同一容器下的多个 [data-reveal] 也依次延迟
-    toArray(doc.querySelectorAll('[data-reveal-group]')).forEach(function (group) {
-        toArray(group.children).forEach(function (child, index) {
-            child.style.setProperty('--d', index);
-        });
-    });
-    toArray(doc.querySelectorAll('[data-reveal]')).forEach(function (el) {
-        if (el.style.getPropertyValue('--d')) return;
-        var siblings = toArray(el.parentNode.children).filter(function (node) {
-            return node.hasAttribute && node.hasAttribute('data-reveal');
-        });
-        var index = siblings.indexOf(el);
-        if (index > 0) el.style.setProperty('--d', index);
-    });
-
-    var revealTargets = toArray(doc.querySelectorAll('[data-reveal], [data-reveal-group]'));
+    // 是否真的动起来由 CSS 的 prefers-reduced-motion 决定，这里只负责加类
+    var revealTargets = toArray(doc.querySelectorAll('[data-reveal]'));
     if ('IntersectionObserver' in window) {
-        // 是否真的动起来由 CSS 的 prefers-reduced-motion 决定，这里只负责加类
         var revealObserver = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (!entry.isIntersecting) return;
@@ -227,116 +152,13 @@
         revealTargets.forEach(function (el) { el.classList.add('is-in'); });
     }
 
-    /* ---------- 05 首屏：逐字流光 + 轮播短语 ---------- */
-    var nameEl = doc.querySelector('[data-split]');
-    if (nameEl) {
-        var nameText = nameEl.textContent;
-        nameEl.textContent = '';
-        nameEl.setAttribute('aria-label', nameText);
-        Array.from(nameText).forEach(function (ch, index) {
-            var span = doc.createElement('span');
-            span.className = 'hero__char';
-            span.style.setProperty('--i', index);
-            span.setAttribute('aria-hidden', 'true');
-            span.textContent = ch;
-            nameEl.appendChild(span);
-        });
-        nameEl.classList.add('is-split');
-    }
-
-    (function initPhraseRotator() {
-        var typeEl = doc.querySelector('[data-type]');
-        if (!typeEl || reducedMotion) return;
-
-        var phrases = ['Multi-Agent 系统', '大模型应用工程化落地', '门店运营自动化', 'Text-to-SQL · RAG', 'AI Agent 智能体'];
-        var index = 0;
-        var timer = null;
-
-        function next() {
-            index = (index + 1) % phrases.length;
-            typeEl.textContent = phrases[index];
-            // 重新触发一次淡入上移动画
-            typeEl.classList.remove('is-in');
-            void typeEl.offsetWidth;
-            typeEl.classList.add('is-in');
-            timer = window.setTimeout(next, 2800);
-        }
-        timer = window.setTimeout(next, 2800);
-
-        // 标签页切到后台时停表，回来再继续
-        doc.addEventListener('visibilitychange', function () {
-            if (doc.hidden) {
-                window.clearTimeout(timer);
-            } else {
-                window.clearTimeout(timer);
-                timer = window.setTimeout(next, 900);
-            }
-        });
-    })();
-
-    /* ---------- 06 卡片柔光 + 3D 倾斜 ---------- */
-    if (finePointer) {
-        // 柔光：把指针在卡片内的坐标写进 --mx / --my，卡片用径向渐变渲染
-        doc.addEventListener('pointermove', function (event) {
-            var el = event.target && event.target.closest ? event.target.closest('.spot') : null;
-            if (!el) return;
-            var rect = el.getBoundingClientRect();
-            el.style.setProperty('--mx', (event.clientX - rect.left).toFixed(1) + 'px');
-            el.style.setProperty('--my', (event.clientY - rect.top).toFixed(1) + 'px');
-        }, { passive: true });
-
-        // 3D 倾斜：只在指针设备且允许动态时启用
-        if (!reducedMotion) {
-            toArray(doc.querySelectorAll('[data-tilt]')).forEach(function (el) {
-                var raf = 0;
-                var rotateX = 0;
-                var rotateY = 0;
-
-                function apply() {
-                    raf = 0;
-                    el.style.transform = 'perspective(1100px) rotateX(' + rotateX.toFixed(2) + 'deg) rotateY(' + rotateY.toFixed(2) + 'deg) translate3d(0, 0, 0)';
-                }
-                el.addEventListener('pointermove', function (event) {
-                    var rect = el.getBoundingClientRect();
-                    var px = (event.clientX - rect.left) / rect.width - 0.5;
-                    var py = (event.clientY - rect.top) / rect.height - 0.5;
-                    rotateX = -py * 8;
-                    rotateY = px * 10;
-                    if (!raf) raf = window.requestAnimationFrame(apply);
-                });
-                el.addEventListener('pointerenter', function () { el.style.transition = ''; });
-                el.addEventListener('pointerleave', function () {
-                    // 归位时补一段过渡，结束后还原，避免影响其它属性
-                    el.style.transition = 'transform 0.6s cubic-bezier(0.22, 0.8, 0.24, 1), box-shadow 0.5s ease, border-color 0.35s ease';
-                    el.style.transform = '';
-                    window.setTimeout(function () { el.style.transition = ''; }, 650);
-                });
-            });
-        }
-    }
-
-    /* ---------- 07 关键词跑马灯 ---------- */
-    // 复制一份标签列表拼成两段，CSS 把整条轨道平移 50% 实现无缝循环；
-    // 复制的那份对读屏隐藏。没有 JS 时关键词就是一行普通的换行标签。
-    (function initMarquee() {
-        var marquee = doc.querySelector('[data-marquee]');
-        if (!marquee || reducedMotion) return;
-        var track = marquee.querySelector('.marquee__track');
-        var list = track && track.querySelector('.tags');
-        if (!track || !list) return;
-        var clone = list.cloneNode(true);
-        clone.setAttribute('aria-hidden', 'true');
-        track.appendChild(clone);
-        marquee.classList.add('is-ready');
-    })();
-
-    /* ---------- 08 全部项目：搜索 + 场景筛选 ---------- */
+    /* ---------- 05 全部项目：搜索 + 场景筛选 ---------- */
     // 状态只有一份（state），列表、计数、按钮激活态与地址栏都由它渲染。
     var searchForm = doc.querySelector('[data-works-tools]');
     var searchInput = doc.querySelector('[data-works-search]');
     if (searchForm && searchInput) {
         var rows = toArray(doc.querySelectorAll('[data-work]'));
-        var chips = toArray(doc.querySelectorAll('[data-scene-btn]'));
+        var filters = toArray(doc.querySelectorAll('[data-scene-btn]'));
         var clearButton = doc.querySelector('[data-search-clear]');
         var statusLine = doc.querySelector('[data-works-status]');
         var emptyBlock = doc.querySelector('[data-works-empty]');
@@ -351,7 +173,7 @@
             return button ? (button.getAttribute('data-scene-btn') || '') : '';
         }
         function labelOf(button) {
-            var label = button && button.querySelector('.chip__label');
+            var label = button && button.querySelector('.filter__label');
             return label ? label.textContent : '';
         }
         function matchesScene(row, scene) {
@@ -365,7 +187,7 @@
             var source = row.querySelector('[data-work-text]') || row;
             row._haystack = normalize(source.textContent);
         });
-        chips.forEach(function (button) {
+        filters.forEach(function (button) {
             var key = sceneOf(button);
             var count = key === '' ? rows.length : rows.filter(function (row) { return matchesScene(row, key); }).length;
             var countEl = button.querySelector('[data-count]');
@@ -380,11 +202,10 @@
                 if (hit && row.hidden) {
                     // 刚被筛选出来的行补一段入场动画
                     row.hidden = false;
-                    var card = row.querySelector('.work-row');
-                    if (card && !reducedMotion) {
-                        card.classList.remove('is-enter');
-                        void card.offsetWidth;
-                        card.classList.add('is-enter');
+                    if (!reducedMotion) {
+                        row.classList.remove('is-enter');
+                        void row.offsetWidth;
+                        row.classList.add('is-enter');
                     }
                 } else if (!hit) {
                     row.hidden = true;
@@ -392,25 +213,25 @@
                 if (hit) shown++;
             });
 
-            chips.forEach(function (button) {
+            filters.forEach(function (button) {
                 button.setAttribute('aria-pressed', sceneOf(button) === state.scene ? 'true' : 'false');
             });
             if (searchInput.value !== state.q) searchInput.value = state.q;
             if (clearButton) clearButton.hidden = !state.q;
 
-            var filters = [];
-            var activeChip = null;
-            chips.forEach(function (button) { if (sceneOf(button) === state.scene) activeChip = button; });
-            if (state.scene && activeChip) filters.push('场景「' + labelOf(activeChip) + '」');
-            if (terms.length) filters.push('关键词「' + state.q.trim() + '」');
+            var conditions = [];
+            var activeFilter = null;
+            filters.forEach(function (button) { if (sceneOf(button) === state.scene) activeFilter = button; });
+            if (state.scene && activeFilter) conditions.push('场景「' + labelOf(activeFilter) + '」');
+            if (terms.length) conditions.push('关键词「' + state.q.trim() + '」');
             if (statusLine) {
                 statusLine.textContent = shown === rows.length
-                    ? '显示全部 ' + rows.length + ' 个项目'
-                    : '显示 ' + shown + ' 个项目，共 ' + rows.length + ' 个' + (filters.length ? '（' + filters.join('，') + '）' : '');
+                    ? '共 ' + rows.length + ' 个项目'
+                    : '显示 ' + shown + ' 个项目，共 ' + rows.length + ' 个' + (conditions.length ? '（' + conditions.join('，') + '）' : '');
             }
             if (emptyBlock) emptyBlock.hidden = shown !== 0;
             if (emptyHint) {
-                emptyHint.textContent = '没有项目同时满足' + filters.join('与') + '。可以换一个关键词，或清除筛选查看全部 ' + rows.length + ' 个项目。';
+                emptyHint.textContent = '没有项目同时满足' + conditions.join('与') + '。可以换一个关键词，或清除筛选查看全部 ' + rows.length + ' 个项目。';
             }
 
             // 把状态写回地址栏，便于分享与刷新后保持
@@ -445,7 +266,7 @@
                 render();
             });
         }
-        chips.forEach(function (button) {
+        filters.forEach(function (button) {
             button.addEventListener('click', function () {
                 state.scene = sceneOf(button);
                 render();
@@ -458,14 +279,14 @@
         // 首次载入：读取地址栏里已有的筛选状态（无效值忽略）
         var initial = new URLSearchParams(location.search);
         var initialScene = initial.get('scene') || '';
-        var knownScene = chips.some(function (button) { return sceneOf(button) === initialScene; });
+        var knownScene = filters.some(function (button) { return sceneOf(button) === initialScene; });
         state.q = (initial.get('q') || '').slice(0, 100);
         state.scene = knownScene ? initialScene : '';
         render();
     }
 
-    /* ---------- 09 复制微信号 ---------- */
-    // 只有剪贴板确实写入成功才提示“已复制”；失败时给出可手动完成的办法
+    /* ---------- 06 复制微信号 ---------- */
+    // 只有剪贴板确实写入成功才提示"已复制"；失败时给出可手动完成的办法
     toArray(doc.querySelectorAll('[data-copy]')).forEach(function (button) {
         var text = button.getAttribute('data-copy') || '';
         var label = button.querySelector('[data-copy-label]');
@@ -519,30 +340,17 @@
         });
     });
 
-    /* ---------- 10 项目图片加载失败兜底 / 图标字体兜底 ---------- */
-    // 图片加载失败：原位换成一段带图框的说明文字（替代文字 + 提示），图注与署名原样保留
-    toArray(doc.querySelectorAll('img.plate--photo')).forEach(function (img) {
+    /* ---------- 07 项目图片加载失败兜底 ---------- */
+    // 把 <img class="fig__img"> 换成一段带图框的替代文字，图注保持不变
+    toArray(doc.querySelectorAll('img.fig__img')).forEach(function (img) {
         function showFallback() {
             if (!img.parentNode) return;
             var note = doc.createElement('p');
-            note.className = 'plate plate--broken';
+            note.className = 'fig__img fig__img--broken';
             note.textContent = (img.alt ? img.alt + '。' : '') + '图像暂时无法加载。';
             img.parentNode.replaceChild(note, img);
         }
         if (img.complete && img.naturalWidth === 0) showFallback();
         img.addEventListener('error', showFallback);
     });
-
-    // Font Awesome 未能加载时隐藏图标位（所有图标都配有文字，不影响使用）。
-    // 等页面 load 之后再检查，确保字体样式表已经加载完毕。
-    function checkIconFont() {
-        if (!doc.fonts || !doc.fonts.load) return;
-        doc.fonts.load('16px "FontAwesome"').then(function (faces) {
-            if (!faces.length) root.classList.add('no-fa');
-        }).catch(function () {
-            root.classList.add('no-fa');
-        });
-    }
-    if (doc.readyState === 'complete') checkIconFont();
-    else window.addEventListener('load', checkIconFont);
 })();
