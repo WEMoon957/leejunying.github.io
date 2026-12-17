@@ -11,7 +11,8 @@
      07 关键词跑马灯
      08 全部项目：搜索 + 场景筛选
      09 复制微信号
-     10 项目图片加载失败兜底 / 图标字体兜底
+     10 GSAP 增强：数字滚动 + SVG 描线（GSAP 缺失时自动跳过）
+     11 图标字体兜底
    所有动效都遵循系统的「减少动态效果」设置。
    ========================================================================== */
 (function () {
@@ -248,7 +249,7 @@
         var typeEl = doc.querySelector('[data-type]');
         if (!typeEl || reducedMotion) return;
 
-        var phrases = ['Multi-Agent 系统', '大模型应用工程化落地', '门店运营自动化', 'Text-to-SQL · RAG', 'AI Agent 智能体'];
+        var phrases = ['Multi-Agent 系统', '大模型应用工程化', '门店运营自动化', 'Text-to-SQL · RAG', '模型部署与量化'];
         var index = 0;
         var timer = null;
 
@@ -519,20 +520,49 @@
         });
     });
 
-    /* ---------- 10 项目图片加载失败兜底 / 图标字体兜底 ---------- */
-    // 图片加载失败：原位换成一段带图框的说明文字（替代文字 + 提示），图注与署名原样保留
-    toArray(doc.querySelectorAll('img.plate--photo')).forEach(function (img) {
-        function showFallback() {
-            if (!img.parentNode) return;
-            var note = doc.createElement('p');
-            note.className = 'plate plate--broken';
-            note.textContent = (img.alt ? img.alt + '。' : '') + '图像暂时无法加载。';
-            img.parentNode.replaceChild(note, img);
-        }
-        if (img.complete && img.naturalWidth === 0) showFallback();
-        img.addEventListener('error', showFallback);
-    });
+    /* ---------- 10 GSAP 增强：数字滚动 + SVG 描线 ---------- */
+    // 这两项是「锦上添花」：GSAP 没加载成功或用户关闭了动态效果时，页面内容本身已经是完整可读的，
+    // 这里直接跳过即可（HTML 里写的本来就是最终数值，SVG 路径本来也是完整描边）。
+    (function initGsapEnhancements() {
+        var gsap = window.gsap;
+        var ScrollTrigger = window.ScrollTrigger;
+        if (!gsap || !ScrollTrigger || reducedMotion) return;
 
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 数字滚动：从 0 数到目标值；小数位数由 data-decimals 指定
+        toArray(doc.querySelectorAll('[data-count]')).forEach(function (el) {
+            var target = parseFloat(el.getAttribute('data-count'));
+            if (!isFinite(target)) return;
+            var decimals = parseInt(el.getAttribute('data-decimals') || '0', 10) || 0;
+            var state = { value: 0 };
+            gsap.to(state, {
+                value: target,
+                duration: 1.6,
+                ease: 'power2.out',
+                scrollTrigger: { trigger: el, start: 'top 90%', once: true },
+                onUpdate: function () { el.textContent = state.value.toFixed(decimals); }
+            });
+        });
+
+        // SVG 描线：把路径按自身长度设为虚线，再把偏移从满长度推到 0
+        // .art__edge-loop 自带流动虚线动画，不能覆盖它的 dasharray
+        toArray(doc.querySelectorAll('.dir__art svg path:not(.art__edge-loop), .twin__line')).forEach(function (path) {
+            if (!path.getTotalLength) return;
+            var length = path.getTotalLength();
+            if (!length || length < 12) return;
+            path.style.strokeDasharray = length + ' ' + length;
+            path.style.strokeDashoffset = length;
+            gsap.to(path, {
+                strokeDashoffset: 0,
+                duration: 1.5,
+                ease: 'power2.out',
+                scrollTrigger: { trigger: path, start: 'top 88%', once: true }
+            });
+        });
+    })();
+
+    /* ---------- 11 图标字体兜底 ---------- */
     // Font Awesome 未能加载时隐藏图标位（所有图标都配有文字，不影响使用）。
     // 等页面 load 之后再检查，确保字体样式表已经加载完毕。
     function checkIconFont() {

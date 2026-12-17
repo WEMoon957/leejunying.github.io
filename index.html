@@ -3,33 +3,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>李俊颖 | 个人主页 · AI全栈开发者 · Agent研究员</title>
-    <meta name="description" content="李俊颖的个人主页：AI 全栈开发者、Agent 研究员，专注 Multi-Agent 系统与大模型应用的工程化落地。">
+    <title>李俊颖 | AI 全栈开发者 · Agent 研究员</title>
+    <meta name="description" content="李俊颖的个人主页：AI 全栈开发者、Agent 研究员。专注 Multi-Agent 系统、大模型部署与门店运营场景的工程化落地。">
     <meta name="theme-color" content="#5b1fe0">
     <meta name="color-scheme" content="light">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="李俊颖 | 个人主页 · AI全栈开发者 · Agent研究员">
-    <meta property="og:description" content="AI 全栈开发者、Agent 研究员，专注 Multi-Agent 系统与大模型应用的工程化落地。一个人 + AI = 无限可能。">
+    <meta property="og:title" content="李俊颖 | AI 全栈开发者 · Agent 研究员">
+    <meta property="og:description" content="把大模型从「能聊」做成「能干活」——Multi-Agent 系统、模型部署、门店运营自动化。">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2316A9F3'/%3E%3Cstop offset='.5' stop-color='%236F2CF5'/%3E%3Cstop offset='1' stop-color='%23FF7045'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ctext x='32' y='41' font-family='system-ui,sans-serif' font-size='26' font-weight='700' fill='white' text-anchor='middle'%3ELJY%3C/text%3E%3C/svg%3E">
 
     <!--
         李俊颖 · 个人主页（GitHub Pages 静态页，无构建步骤）
-        技术栈：原生 HTML / CSS / JS + Font Awesome 4.7（图标）。不依赖 Tailwind 等运行时框架，首屏更快。
+
+        技术选型（合理选用，不堆砌）：
+        · 原生 HTML / CSS / JS，无框架、无构建，首屏直接出内容
+        · GSAP + ScrollTrigger（本地 vendor/，不依赖外链 CDN）→ 滚动动效、数字滚动、SVG 描线
+        · WebGL 片元着色器（手写，无 three.js）→ 首屏极光背景，体积不到 3KB
+        · 全部视觉由 CSS + 内联 SVG 绘制，不使用任何位图：加载快、风格统一、任何网络下都能显示
+        · 图标：Font Awesome 4.7（失败时自动隐藏，所有图标都配文字）
 
         文件结构：
         · index.html      页面结构与全部文案
         · css/style.css   设计变量、视觉系统、动效、响应式
-        · js/main.js      首屏动效、滚动动效、导航、项目搜索/筛选、复制微信号
+        · js/main.js      导航、滚动动效、项目搜索筛选、复制微信号
+        · js/hero.js      首屏：WebGL 极光 + 终端打字
+        · vendor/         GSAP / ScrollTrigger
 
         怎么改：
         · 文案都在 <body> 的 HTML 里，直接改文字即可。
         · 颜色、渐变、圆角、缓动等设计变量集中在 css/style.css 顶部的 :root。
-        · 项目封面：目前每件精选项目是“示意图封面”（非项目截图）。要换成真实截图，把 <div class="plate …"> 整块
-          换成 <img class="plate plate--photo" src="images/xxx.png" alt="…">，并同步修改紧随其后的 <figcaption> 里的说明；
-          图片加载失败时会自动保留图框并显示 alt 里的替代文字。
-        · 项目索引的搜索 / 筛选直接读取每个 <li data-work> 的文字，不需要另外维护数据；场景分类改 data-scene 属性
-          （store / hr / marketing / iot 各对应一套配色）。
-        · 旧锚点 #about #skills #projects #research #contact 均已保留，旧链接不会失效。
+        · 项目列表的搜索 / 筛选直接读取每个 <li data-work> 的文字，不需要另外维护数据；
+          场景分类改 data-scene 属性（store / hr / marketing / iot / model / agent 各对应一套配色）。
+        · 旧锚点 #about #skills #projects #research #contact #works 均已保留，旧链接不会失效。
         · 动效遵循系统的「减少动态效果」设置；关闭 JS 时页面仍可完整阅读。
     -->
 
@@ -80,72 +85,80 @@
     </header>
 
     <main id="main" tabindex="-1">
-        <!-- 首屏 -->
+        <!-- ================= 首屏 ================= -->
         <section class="hero" id="top" aria-labelledby="masthead-title">
-            <!-- 首屏背景：流动的高饱和色块 + 流光带 + 扫光（纯装饰） -->
+            <!-- 首屏背景：WebGL 极光（着色器）→ 失败时退化为 CSS 渐变 -->
             <div class="hero__bg" aria-hidden="true">
-                <span class="hero__blob hero__blob--violet"></span>
-                <span class="hero__blob hero__blob--pink"></span>
-                <span class="hero__blob hero__blob--sky"></span>
-                <span class="hero__blob hero__blob--sunset"></span>
+                <canvas class="hero__aurora" data-aurora></canvas>
                 <span class="hero__dots"></span>
                 <span class="hero__scrim"></span>
-                <svg class="hero__ribbons" viewBox="0 0 1440 600" preserveAspectRatio="none" focusable="false">
-                    <defs>
-                        <linearGradient id="ribbon-cool" x1="0" y1="0" x2="1" y2="0">
-                            <stop offset="0" stop-color="#16a9f3"></stop>
-                            <stop offset="0.5" stop-color="#6f2cf5"></stop>
-                            <stop offset="1" stop-color="#f52c6b"></stop>
-                        </linearGradient>
-                        <linearGradient id="ribbon-warm" x1="0" y1="0" x2="1" y2="0">
-                            <stop offset="0" stop-color="#ff7045"></stop>
-                            <stop offset="0.5" stop-color="#f52c6b"></stop>
-                            <stop offset="1" stop-color="#6f2cf5"></stop>
-                        </linearGradient>
-                    </defs>
-                    <path class="hero__ribbon-band" d="M-120,430 C220,250 480,570 780,380 C1080,190 1320,470 1560,300" stroke="url(#ribbon-cool)" />
-                    <path class="hero__ribbon-band hero__ribbon-band--2" d="M-120,300 C240,470 520,150 820,340 C1120,530 1340,210 1560,380" stroke="url(#ribbon-warm)" />
-                    <path class="hero__ribbon-line" d="M-120,430 C220,250 480,570 780,380 C1080,190 1320,470 1560,300" stroke="url(#ribbon-cool)" />
-                    <path class="hero__ribbon-line hero__ribbon-line--2" d="M-120,300 C240,470 520,150 820,340 C1120,530 1340,210 1560,380" stroke="url(#ribbon-warm)" />
-                </svg>
-                <span class="hero__streak"></span>
-                <span class="hero__streak hero__streak--2"></span>
             </div>
 
             <div class="shell hero__grid">
                 <div class="hero__main">
-                    <p class="eyebrow" data-reveal="fade"><span class="eyebrow__dot" aria-hidden="true"></span>个人主页 · 2026</p>
+                    <p class="eyebrow" data-reveal="fade"><span class="eyebrow__dot" aria-hidden="true"></span>云南财经大学 · 智能科学与技术 · 2026 届</p>
                     <p class="hero__hello" data-reveal="fade">你好，我是</p>
                     <h1 class="hero__name" id="masthead-title" data-split>李俊颖</h1>
-                    <p class="hero__role" data-reveal="fade">AI 全栈开发者 · Agent研究员</p>
+                    <p class="hero__role" data-reveal="fade">AI 全栈开发者 · Agent 研究员</p>
                     <p class="hero__type" aria-hidden="true"><span class="hero__type-prefix">专注</span><span class="hero__type-text" data-type>Multi-Agent 系统</span></p>
-                    <p class="lead" data-reveal="fade">云南财经大学智能科学与技术专业，专注 Multi-Agent 系统与大模型应用的工程化落地。从新加坡上市公司的具身智能，到云南头部餐饮连锁的 AI 原生转型——我更在意把 AI 真正落到业务里，而不是停在 demo。</p>
+                    <p class="lead" data-reveal="fade">我把大模型从「能聊」做成「能干活」。从新加坡上市公司的具身智能，到云南头部餐饮连锁的 AI 原生转型，我一直在做同一件事：让 Agent 接管门店运营里那些重复、琐碎、却不能出错的环节——差评回复、客诉分诊、点餐推荐、排班表。模型、部署、后端、前端，我都能自己跑通。</p>
                     <div class="actions" data-reveal="fade">
                         <a class="btn btn--light" href="#contact"><span>联系我</span><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
                         <a class="btn btn--outline" href="https://github.com/WEMoon957" target="_blank" rel="noopener"><i class="fa fa-github" aria-hidden="true"></i><span>GitHub</span><span class="visually-hidden">（在新标签页打开）</span></a>
+                        <a class="btn btn--outline" href="resume.pdf" download="李俊颖-简历.pdf"><i class="fa fa-file-text-o" aria-hidden="true"></i><span>简历</span></a>
                     </div>
                 </div>
 
-                <!-- 个人名片卡 -->
+                <!-- 终端卡：Agent 执行流程示意（纯 CSS 绘制） -->
                 <div class="hero__visual" data-reveal="scale">
-                    <aside class="hero__card tilt" data-tilt aria-label="个人主页信息">
-                        <svg class="hero__waves" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                            <path d="M-100,96 C20,40 140,152 260,96 C380,40 500,152 620,96 C740,40 860,152 980,96" />
-                            <path d="M-100,128 C20,72 140,184 260,128 C380,72 500,184 620,128 C740,72 860,184 980,128" />
-                            <path d="M-100,64 C20,8 140,120 260,64 C380,8 500,120 620,64 C740,8 860,120 980,64" />
-                        </svg>
-                        <p class="hero__card-kind">个人主页</p>
-                        <p class="hero__card-theme">一个人 + AI<br>= 无限可能</p>
-                        <dl class="hero__card-meta">
-                            <div><dt>作者</dt><dd>李俊颖</dd></div>
-                            <div><dt>状态</dt><dd>在职</dd></div>
-                            <div><dt>年份</dt><dd class="num">2026</dd></div>
-                        </dl>
-                    </aside>
+                    <div class="term tilt" data-tilt aria-label="Agent 执行流程示意">
+                        <div class="term__bar" aria-hidden="true">
+                            <span class="term__dots"><i></i><i></i><i></i></span>
+                            <span class="term__title">agent — 执行流程示意</span>
+                        </div>
+                        <div class="term__body">
+                            <p class="term__line term__line--cmd"><span class="term__prompt">$</span> agent run --task <span class="term__str">"处理今日差评"</span></p>
+                            <ol class="term__steps" data-term-steps>
+                                <li data-term-step><span class="term__tag term__tag--sky">规划</span><span class="term__txt">拆解任务：分诊 → 检索 → 生成 → 复核</span></li>
+                                <li data-term-step><span class="term__tag term__tag--violet">分诊</span><span class="term__txt">按问题类型与紧急度归类</span></li>
+                                <li data-term-step><span class="term__tag term__tag--pink">工具</span><span class="term__txt">门店知识库 · 历史工单 · 订单系统</span></li>
+                                <li data-term-step><span class="term__tag term__tag--sunset">生成</span><span class="term__txt">逐条产出回复草稿，附处理依据</span></li>
+                                <li data-term-step><span class="term__tag term__tag--mint">复核</span><span class="term__txt">高风险条目转人工确认</span></li>
+                            </ol>
+                            <p class="term__line term__line--done" data-term-done><span class="term__ok">✓</span> 输出待确认草稿，等待人工放行</p>
+                            <p class="term__caret" aria-hidden="true"><span class="term__prompt">$</span><i></i></p>
+                        </div>
+                    </div>
                     <span class="hero__chip hero__chip--1" aria-hidden="true">Multi-Agent</span>
-                    <span class="hero__chip hero__chip--2" aria-hidden="true">LangChain</span>
+                    <span class="hero__chip hero__chip--2" aria-hidden="true">LangGraph</span>
                     <span class="hero__chip hero__chip--3" aria-hidden="true">Text-to-SQL</span>
                 </div>
+            </div>
+
+            <!-- 可量化的数字（均为项目实测 / 简历中的真实数据） -->
+            <div class="shell">
+                <dl class="metrics" data-reveal-group>
+                    <div class="metric">
+                        <dt>落地项目</dt>
+                        <dd><span class="num" data-count="10">10</span><span class="metric__unit">个</span></dd>
+                        <p>从 Agent 到部署到前端，全部自己跑通</p>
+                    </div>
+                    <div class="metric">
+                        <dt>Agent 可插拔工具</dt>
+                        <dd><span class="num" data-count="8">8</span><span class="metric__unit">个</span></dd>
+                        <p>统一 Function Calling 接口</p>
+                    </div>
+                    <div class="metric">
+                        <dt>能耗预测误差 MAPE</dt>
+                        <dd><span class="num" data-count="8.2" data-decimals="1">8.2</span><span class="metric__unit">%</span></dd>
+                        <p>CNN-BiLSTM-Attention，24 小时负荷</p>
+                    </div>
+                    <div class="metric">
+                        <dt>DQN 仿真节能</dt>
+                        <dd><span class="metric__approx">≈</span><span class="num" data-count="15">15</span><span class="metric__unit">%</span></dd>
+                        <p>空调温度设定的强化学习控制</p>
+                    </div>
+                </dl>
             </div>
 
             <a class="hero__scroll" href="#about" aria-label="向下滚动到关于我">
@@ -154,11 +167,10 @@
             </a>
         </section>
 
-        <!-- 01 关于我 -->
+        <!-- ================= 01 关于我 ================= -->
         <section class="section" id="about" tabindex="-1" aria-labelledby="about-title">
             <span class="deco deco--ring deco--tr" aria-hidden="true"></span>
             <span class="deco deco--plus deco--bl" aria-hidden="true"></span>
-            <span class="deco deco--dot deco--ml" aria-hidden="true"></span>
             <div class="shell">
                 <header class="sec-head" data-reveal>
                     <p class="sec-head__num">01</p>
@@ -169,30 +181,62 @@
                 <div class="about__grid" data-reveal>
                     <p class="label">自我介绍</p>
                     <div class="prose">
-                        <p>我是一名 AI 全栈开发者，也是一名 Agent 研究员。曾为云南头部餐饮连锁担任 AI Native 顾问，主导门店 AI 原生转型；更早之前在新加坡上市公司做具身智能工程师。无论在哪，我都在做同一件事——把 Multi-Agent 与大模型真正落到门店运营、智能点餐、自动排班这些真实的业务场景里。</p>
-                        <p>工程上，我能独立完成从前端到后端的全栈交付，把 AI 系统的设计、开发到商业化落地一条龙跑通；也喜欢在游戏机制、虚拟资产优化这类有趣场景里打磨技术手感。</p>
-                        <p>我始终相信<em>「一个人 + AI = 无限可能」</em>。与其把时间耗在重复劳动上，不如让 Agent 替我完成，把精力留给真正值得创造的事——也欢迎同频的人一起做点有意思的东西。</p>
+                        <p>我是云南财经大学智能科学与技术专业的 2026 届本科生，主修机器学习、深度学习、自然语言处理与智能系统设计。从大三起我就开始把模型往真实业务里推——不是跑通一个 notebook 就结束，而是让它接上真实的订单、真实的排班表、真实的客诉记录。</p>
+                        <p>工作上，我先后在新加坡上市公司做具身智能工程师，在云南头部餐饮连锁担任 AI Native 顾问。餐饮门店是个非常具体的场景：高峰期一分钟要处理好几笔订单，店长既要盯后厨出餐又要回顾客差评，排班表每周都要重排一次。这些事不难，但极其消耗人。我做的事，就是把它们拆成 Agent 能理解的任务，让系统先跑起来，再由人确认放行。</p>
+                        <p>工程上我能独立完成从模型到界面的全链路交付：在 AutoDL 的 RTX 4090 上用 vLLM 部署 deepseek-r1-7b，用 llama.cpp 做 Q4_K_M 量化把模型压进消费级显存，用 FastAPI 封装成 OpenAI 兼容接口，再接一个能实时看到 Agent 思考过程的前端。</p>
+                        <p>我始终相信<em>「一个人 + AI = 无限可能」</em>。当一个人能把想法直接变成可运行的系统时，团队规模就不再是能力的上限。</p>
                     </div>
                 </div>
 
-                <dl class="facts" data-reveal-group>
-                    <div class="fact card spot">
-                        <dt class="label">教育背景</dt>
-                        <dd>云南财经大学 · 智能科学与技术专业<br>23岁 · 在职</dd>
-                    </div>
-                    <div class="fact card spot">
-                        <dt class="label">工作经历</dt>
-                        <dd>前新加坡上市公司 · 具身智能工程师<br>前云南头部餐饮连锁 · AI Native 顾问<br>主导门店 AI 原生转型与 Agent 场景落地</dd>
-                    </div>
-                    <div class="fact card spot">
-                        <dt class="label">研究方向</dt>
-                        <dd>AI Agent · Multi-Agent 系统 · 大模型应用落地<br>门店运营 / 点餐 / 排班等场景化智能</dd>
-                    </div>
-                    <div class="fact card spot">
-                        <dt class="label">技术热情</dt>
-                        <dd>AI全栈开发 · Agent开发 · 大模型应用<br>SaaS 落地 · 3D可视化 · 游戏机制探索</dd>
-                    </div>
-                </dl>
+                <!-- Bento 网格：四块事实卡 + 一条时间线 -->
+                <div class="bento" data-reveal-group>
+                    <article class="bento__cell bento__cell--wide card spot">
+                        <h3 class="label">工作经历</h3>
+                        <ul class="roles">
+                            <li>
+                                <p class="roles__title">AI Native 顾问</p>
+                                <p class="roles__org">云南头部餐饮连锁</p>
+                                <p class="roles__text">主导门店 AI 原生转型：把差评处理、客诉分诊、智能点餐、自动排班这些日常环节逐步交给 Agent，保留人工复核口子，以 SaaS 形式交付到门店。</p>
+                            </li>
+                            <li>
+                                <p class="roles__title">具身智能工程师</p>
+                                <p class="roles__org">新加坡上市公司</p>
+                                <p class="roles__text">参与具身智能方向的工程研发，在真实硬件与真实环境里打磨感知、决策与执行的闭环。</p>
+                            </li>
+                        </ul>
+                    </article>
+
+                    <article class="bento__cell bento__cell--mid card spot">
+                        <h3 class="label">教育背景</h3>
+                        <p class="bento__big">云南财经大学</p>
+                        <p class="bento__sub">智能科学与技术 · 本科 · 2022.09 – 2026.06</p>
+                        <p class="bento__text">主修：机器学习、深度学习、自然语言处理、计算机视觉、数据挖掘、智能系统设计。</p>
+                        <p class="bento__text">方向：大模型应用开发 / AI Agent 研发 / 智能算法工程师。</p>
+                    </article>
+
+                    <article class="bento__cell bento__cell--half card spot">
+                        <h3 class="label">工程方式</h3>
+                        <p class="bento__big">全链路自己跑通</p>
+                        <p class="bento__text">模型训练 → 量化部署 → 接口封装 → 后端服务 → 前端界面。不依赖「等别人把这一层做好」。</p>
+                    </article>
+
+                    <article class="bento__cell bento__cell--half card spot">
+                        <h3 class="label">技术热情</h3>
+                        <p class="bento__big">把 AI 落到业务里</p>
+                        <p class="bento__text">比起在榜单上刷高一个点，我更在意系统能不能在门店高峰期稳定跑完一整天。</p>
+                    </article>
+
+                    <article class="bento__cell bento__cell--timeline card spot">
+                        <h3 class="label">时间线</h3>
+                        <ol class="timeline">
+                            <li><span class="timeline__date num">2022.09</span><span class="timeline__text">入学 · 智能科学与技术</span></li>
+                            <li><span class="timeline__date num">2024.09</span><span class="timeline__text">AI Agent 智能助手：LangGraph 多智能体 + 8 个工具 + RAG</span></li>
+                            <li><span class="timeline__date num">2025.06</span><span class="timeline__text">大模型本地部署：vLLM / Ollama / llama.cpp 量化</span></li>
+                            <li><span class="timeline__date num">2025.10</span><span class="timeline__text">毕业设计：智慧楼宇能耗预测与优化</span></li>
+                            <li><span class="timeline__date num">2026.06</span><span class="timeline__text">本科毕业</span></li>
+                        </ol>
+                    </article>
+                </div>
 
                 <!-- 研究方向（沿用原站锚点 #research） -->
                 <section class="research" id="research" tabindex="-1" aria-labelledby="research-title">
@@ -201,27 +245,103 @@
                         <p class="sec-head__en">Research Interests</p>
                     </div>
                     <div class="research__grid" data-reveal-group>
+                        <!-- i. Multi-Agent 协同 -->
                         <article class="dir card spot">
+                            <div class="dir__art" aria-hidden="true">
+                                <svg viewBox="0 0 320 180" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                    <defs>
+                                        <linearGradient id="ag-a" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0" stop-color="#16a9f3"/><stop offset="1" stop-color="#6f2cf5"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <g class="art__edges" stroke="url(#ag-a)" stroke-width="2">
+                                        <path d="M160 90 L66 44"/>
+                                        <path d="M160 90 L254 44"/>
+                                        <path d="M160 90 L160 152"/>
+                                        <path class="art__edge-loop" d="M66 44 C 40 96, 90 140, 160 152" stroke-dasharray="5 6"/>
+                                        <path class="art__edge-loop" d="M254 44 C 280 96, 230 140, 160 152" stroke-dasharray="5 6"/>
+                                    </g>
+                                    <g class="art__nodes">
+                                        <circle cx="160" cy="90" r="26" fill="#fff" stroke="url(#ag-a)" stroke-width="2.5"/>
+                                        <circle cx="160" cy="90" r="9" fill="url(#ag-a)"/>
+                                        <circle cx="66" cy="44" r="19" fill="#fff" stroke="#16a9f3" stroke-width="2"/>
+                                        <circle cx="254" cy="44" r="19" fill="#fff" stroke="#6f2cf5" stroke-width="2"/>
+                                        <circle cx="160" cy="152" r="19" fill="#fff" stroke="#f52c6b" stroke-width="2"/>
+                                    </g>
+                                </svg>
+                            </div>
                             <p class="dir__no" aria-hidden="true">i</p>
                             <h4 class="dir__title">Multi-Agent 协同</h4>
-                            <p class="dir__text">研究多智能体的协同架构、任务分工与工具调用，让一组 Agent 能自主跑完门店运营这类复杂流程。</p>
+                            <p class="dir__text">把一个复杂流程拆给多个各司其职的 Agent：规划 Agent 拆任务，执行 Agent 调工具，反思 Agent 检查结果。难点不在单个 Agent 多聪明，而在交接不出错——状态怎么传、失败怎么重试、什么时候该交回人类。我在 LangGraph 状态图上做这类编排，主控 Agent 调度规划 / 执行 / 反思三个子 Agent，用 ReAct 策略驱动推理-行动循环。</p>
                         </article>
+
+                        <!-- ii. AI + 门店运营 -->
                         <article class="dir card spot">
+                            <div class="dir__art" aria-hidden="true">
+                                <svg viewBox="0 0 320 180" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                    <defs>
+                                        <linearGradient id="ag-b" x1="0" y1="0" x2="1" y2="0">
+                                            <stop offset="0" stop-color="#6f2cf5"/><stop offset="1" stop-color="#f52c6b"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <!-- 门店等距线框 -->
+                                    <g stroke="url(#ag-b)" stroke-width="2">
+                                        <path d="M160 44 L252 86 L160 128 L68 86 Z"/>
+                                        <path d="M68 86 L68 128 L160 170 L252 128 L252 86"/>
+                                        <path d="M160 128 L160 170"/>
+                                    </g>
+                                    <g class="art__dots" fill="#f52c6b">
+                                        <circle cx="160" cy="86" r="5"/>
+                                        <circle cx="118" cy="104" r="4"/>
+                                        <circle cx="202" cy="104" r="4"/>
+                                    </g>
+                                    <!-- 上方悬浮的数据面板 -->
+                                    <g class="art__panel">
+                                        <rect x="92" y="10" width="136" height="24" rx="8" fill="#fff" stroke="#6f2cf5" stroke-width="1.6"/>
+                                        <path d="M104 22 h34" stroke="#6f2cf5" stroke-width="3"/>
+                                        <path d="M148 22 h58" stroke="#f52c6b" stroke-width="3" opacity=".5"/>
+                                    </g>
+                                </svg>
+                            </div>
                             <p class="dir__no" aria-hidden="true">ii</p>
                             <h4 class="dir__title">AI + 门店运营</h4>
-                            <p class="dir__text">把大模型能力压进点餐、排班、差评处理这些门店日常，用 Agent 把运营自动化，再以 SaaS 形式交付出去。</p>
+                            <p class="dir__text">门店是我最熟悉的试验场。差评要当天回复，客诉要分清是出餐慢还是态度问题，排班要考虑谁不能上晚班。这些规则说清楚不难，难的是让系统在真实数据里稳定执行。我的做法是先把流程拆到能被验证的粒度，再让 Agent 逐步接管，保留人工复核的口子，最后以 SaaS 形式交付给门店。</p>
                         </article>
+
+                        <!-- iii. AI Agent 智能体 -->
                         <article class="dir card spot">
+                            <div class="dir__art" aria-hidden="true">
+                                <svg viewBox="0 0 320 180" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                    <defs>
+                                        <linearGradient id="ag-c" x1="0" y1="0" x2="1" y2="1">
+                                            <stop offset="0" stop-color="#f52c6b"/><stop offset="1" stop-color="#ff7045"/>
+                                        </linearGradient>
+                                    </defs>
+                                    <!-- ReAct 循环 -->
+                                    <circle cx="160" cy="92" r="52" stroke="url(#ag-c)" stroke-width="2" stroke-dasharray="6 7" class="art__edge-loop"/>
+                                    <g class="art__nodes">
+                                        <circle cx="160" cy="40" r="17" fill="#fff" stroke="#f52c6b" stroke-width="2"/>
+                                        <circle cx="212" cy="92" r="17" fill="#fff" stroke="#ff7045" stroke-width="2"/>
+                                        <circle cx="160" cy="144" r="17" fill="#fff" stroke="#f52c6b" stroke-width="2"/>
+                                        <circle cx="108" cy="92" r="17" fill="#fff" stroke="#ff7045" stroke-width="2"/>
+                                        <circle cx="160" cy="92" r="8" fill="url(#ag-c)"/>
+                                    </g>
+                                    <g stroke="url(#ag-c)" stroke-width="2.5">
+                                        <path d="M174 52 l8 6"/><path d="M204 108 l-6 10"/>
+                                        <path d="M146 134 l-8 -6"/><path d="M116 76 l6 -10"/>
+                                    </g>
+                                </svg>
+                            </div>
                             <p class="dir__no" aria-hidden="true">iii</p>
                             <h4 class="dir__title">AI Agent 智能体</h4>
-                            <p class="dir__text">研究自主智能体的决策、工具调用与记忆机制，并打通 Text-to-SQL 等能力，构建会推理、能办事的 AI 系统。</p>
+                            <p class="dir__text">一个能办事的 Agent 需要三样东西：会推理的决策循环、能调用的工具、能记住上下文的记忆。我实现了 8 个可插拔工具（网页搜索、计算器、天气查询、文件读写、SQL 查询、代码执行等），统一走 Function Calling 接口；知识库用 Chroma 向量库配 bge-large-zh-v1.5 嵌入，支持 PDF / Markdown 分块检索，回答带引用来源。</p>
                         </article>
                     </div>
                 </section>
             </div>
         </section>
 
-        <!-- 02 精选项目：围绕自我介绍里点名的三个场景展开 -->
+        <!-- ================= 02 精选项目 ================= -->
         <section class="section section--tint" id="projects" tabindex="-1" aria-labelledby="projects-title">
             <span class="deco deco--ring deco--tl" aria-hidden="true"></span>
             <span class="deco deco--dot deco--br" aria-hidden="true"></span>
@@ -236,27 +356,43 @@
                     <p class="label">写在前面</p>
                     <div class="works-intro__body">
                         <blockquote class="epigraph">
-                            「无论在哪，我都在做同一件事——把 Multi-Agent 与大模型真正落到门店运营、智能点餐、自动排班这些真实的业务场景里。」
+                            「让 Agent 接管门店运营里那些重复、琐碎、却不能出错的环节。」
                             <cite>—— 摘自「关于我」</cite>
                         </blockquote>
-                        <p class="works-note">下面三个项目，依次对应这句话里的三个场景。</p>
+                        <p class="works-note">下面四个项目，是这句话在不同场景里的四次落地。右侧的界面示意图由代码绘制，用来示意系统长什么样，不是真实截图。</p>
                     </div>
                 </div>
 
                 <div class="works">
-                    <!-- 项目 01 -->
+                    <!-- 项目 01 店赢OS -->
                     <article class="work" aria-labelledby="w01-title" data-reveal>
                         <figure class="work__figure">
-                            <div class="plate plate--violet tilt" data-tilt aria-hidden="true">
-                                <span class="plate__num">01</span>
-                                <span class="plate__body">
-                                    <span class="plate__title">店赢OS</span>
-                                    <span class="plate__medium">Go · Vue3 · Multi-Agent</span>
-                                </span>
+                            <div class="mock tilt" data-tilt aria-hidden="true">
+                                <div class="mock__bar"><span class="mock__dots"><i></i><i></i><i></i></span><span class="mock__title">店赢OS · 商户工作台</span></div>
+                                <div class="mock__body mock__body--split">
+                                    <div class="mock__col">
+                                        <p class="mock__cap">待处理差评</p>
+                                        <div class="mock__row"><span class="mock__stars mock__stars--2">★★☆☆☆</span><span class="mock__txt">出餐慢了 20 分钟</span><span class="mock__pill mock__pill--warn">待处理</span></div>
+                                        <div class="mock__row"><span class="mock__stars mock__stars--1">★☆☆☆☆</span><span class="mock__txt">支付重复扣款</span><span class="mock__pill mock__pill--danger">高风险</span></div>
+                                        <div class="mock__row"><span class="mock__stars mock__stars--4">★★★★☆</span><span class="mock__txt">口味偏咸，希望改进</span><span class="mock__pill mock__pill--ok">已回复</span></div>
+                                    </div>
+                                    <div class="mock__col mock__col--narrow">
+                                        <p class="mock__cap">处理链路</p>
+                                        <ol class="mock__flow">
+                                            <li class="is-on">分诊</li>
+                                            <li class="is-on">检索</li>
+                                            <li class="is-on">生成</li>
+                                            <li>复核</li>
+                                        </ol>
+                                        <div class="mock__bars">
+                                            <i style="--h:38%"></i><i style="--h:62%"></i><i style="--h:48%"></i><i style="--h:84%"></i><i style="--h:70%"></i><i style="--h:55%"></i>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                             <figcaption class="cap">
-                                <span>封面 01</span>
-                                <span>示意图，非项目截图</span>
+                                <span>界面示意 01</span>
+                                <span>代码绘制的示意图，非真实截图</span>
                                 <span class="cap__credit">作者：李俊颖</span>
                             </figcaption>
                         </figure>
@@ -264,8 +400,8 @@
                             <p class="work__kicker"><span class="num">项目 01</span><span class="badge">精选</span><span>门店运营</span></p>
                             <h3 class="work__title" id="w01-title">店赢OS</h3>
                             <div class="work__block">
-                                <p class="label">项目信息</p>
-                                <p class="work__desc">Multi-Agent 驱动的开源门店运营平台，专注餐饮/零售的差评自动处理、客诉智能分诊、支付纠纷全链路自动化，MIT 开源、可私有化部署。</p>
+                                <p class="label">背景与做法</p>
+                                <p class="work__desc">餐饮门店每天要处理差评、客诉、支付纠纷，这些事分散在多个平台，人工处理既慢又难追溯。我用 Multi-Agent 把这条链路拆成分诊、检索、生成、复核几个环节：先判断问题类型和紧急度，再去门店知识库和历史工单里找依据，逐条产出回复草稿，高风险的转人工确认。后端用 Go，前端用 Vue3，MIT 开源、支持私有化部署。</p>
                                 <dl class="work__facts">
                                     <div><dt>技术</dt><dd><ul class="tags"><li>Go</li><li>Vue3</li><li>Multi-Agent</li></ul></dd></div>
                                     <div><dt>链接</dt><dd><ul class="linklist"><li><a class="tlink" href="https://github.com/WEMoon957/dianying-os" target="_blank" rel="noopener"><i class="fa fa-github" aria-hidden="true"></i>源码<span class="visually-hidden">（在新标签页打开）</span></a></li><li><a class="tlink" href="https://liuhuanxi-oss.github.io/dianying-os/" target="_blank" rel="noopener"><i class="fa fa-external-link" aria-hidden="true"></i>演示<span class="visually-hidden">（在新标签页打开）</span></a></li></ul></dd></div>
@@ -273,34 +409,44 @@
                             </div>
                             <blockquote class="curator">
                                 <p class="label">背后想法</p>
-                                <p class="curator__quote">「研究多智能体的协同架构、任务分工与工具调用，让一组 Agent 能自主跑完门店运营这类复杂流程。」</p>
+                                <p class="curator__quote">「难点不在单个 Agent 多聪明，而在交接不出错——状态怎么传、失败怎么重试、什么时候该交回人类。」</p>
                                 <footer class="curator__cite">—— 摘自「研究方向 · Multi-Agent 协同」</footer>
                             </blockquote>
                         </div>
                     </article>
 
-                    <!-- 项目 03 -->
-                    <article class="work work--reverse" aria-labelledby="w03-title" data-reveal>
+                    <!-- 项目 02 AIordering -->
+                    <article class="work work--reverse" aria-labelledby="w02-title" data-reveal>
                         <figure class="work__figure">
-                            <div class="plate plate--sky tilt" data-tilt aria-hidden="true">
-                                <span class="plate__num">03</span>
-                                <span class="plate__body">
-                                    <span class="plate__title">AIordering 智能点餐</span>
-                                    <span class="plate__medium">LangChain · TypeScript · Text-to-SQL</span>
-                                </span>
+                            <div class="mock mock--chat tilt" data-tilt aria-hidden="true">
+                                <div class="mock__bar"><span class="mock__dots"><i></i><i></i><i></i></span><span class="mock__title">AIordering · 点餐对话</span></div>
+                                <div class="mock__body">
+                                    <div class="bubble bubble--user">两个人，不吃辣，想吃点热的</div>
+                                    <div class="bubble bubble--agent">
+                                        <p>推荐 <b>番茄牛腩锅</b>（可选微辣）+ 手擀面 1 份</p>
+                                        <p class="bubble__meta">按人数与口味筛选 · 已排除辣菜</p>
+                                    </div>
+                                    <div class="mock__dish">
+                                        <span class="mock__dish-name">番茄牛腩锅</span><span class="mock__dish-price num">¥68</span>
+                                    </div>
+                                    <div class="mock__dish">
+                                        <span class="mock__dish-name">手擀面</span><span class="mock__dish-price num">¥12</span>
+                                    </div>
+                                    <p class="mock__sql"><span>SQL</span>SELECT name, price FROM menu WHERE spicy &lt;= 1 …</p>
+                                </div>
                             </div>
                             <figcaption class="cap">
-                                <span>封面 03</span>
-                                <span>示意图，非项目截图</span>
+                                <span>界面示意 02</span>
+                                <span>代码绘制的示意图，非真实截图</span>
                                 <span class="cap__credit">作者：李俊颖</span>
                             </figcaption>
                         </figure>
                         <div class="work__info">
-                            <p class="work__kicker"><span class="num">项目 03</span><span class="badge">精选</span><span>门店运营</span></p>
-                            <h3 class="work__title" id="w03-title">AIordering 智能点餐</h3>
+                            <p class="work__kicker"><span class="num">项目 02</span><span class="badge">精选</span><span>门店运营</span></p>
+                            <h3 class="work__title" id="w02-title">AIordering 智能点餐</h3>
                             <div class="work__block">
-                                <p class="label">项目信息</p>
-                                <p class="work__desc">基于 LangChain + 大模型的餐厅点餐智能体，自然语言对话完成菜品查询、按人数智能推荐，Text-to-SQL 生成安全 SQL 查询。</p>
+                                <p class="label">背景与做法</p>
+                                <p class="work__desc">顾客不知道点什么，店员忙不过来时推荐只能靠经验。这个 Agent 让顾客用自然语言说需求——「两个人，不吃辣，想吃点热的」——它去查菜单、按人数和口味筛选，再给出带理由的推荐。查询走 Text-to-SQL：模型生成的是受控的安全 SQL，而不是自由拼接的字符串，避免了注入和越权查询。</p>
                                 <dl class="work__facts">
                                     <div><dt>技术</dt><dd><ul class="tags"><li>LangChain</li><li>TypeScript</li><li>Text-to-SQL</li></ul></dd></div>
                                     <div><dt>链接</dt><dd><ul class="linklist"><li><a class="tlink" href="https://github.com/WEMoon957/meau" target="_blank" rel="noopener"><i class="fa fa-github" aria-hidden="true"></i>源码<span class="visually-hidden">（在新标签页打开）</span></a></li></ul></dd></div>
@@ -308,34 +454,53 @@
                             </div>
                             <blockquote class="curator">
                                 <p class="label">背后想法</p>
-                                <p class="curator__quote">「研究自主智能体的决策、工具调用与记忆机制，并打通 Text-to-SQL 等能力，构建会推理、能办事的 AI 系统。」</p>
+                                <p class="curator__quote">「一个能办事的 Agent 需要三样东西：会推理的决策循环、能调用的工具、能记住上下文的记忆。」</p>
                                 <footer class="curator__cite">—— 摘自「研究方向 · AI Agent 智能体」</footer>
                             </blockquote>
                         </div>
                     </article>
 
-                    <!-- 项目 04 -->
-                    <article class="work" aria-labelledby="w04-title" data-reveal>
+                    <!-- 项目 03 钉钉排班 -->
+                    <article class="work" aria-labelledby="w03-title" data-reveal>
                         <figure class="work__figure">
-                            <div class="plate plate--sunset tilt" data-tilt aria-hidden="true">
-                                <span class="plate__num">04</span>
-                                <span class="plate__body">
-                                    <span class="plate__title">钉钉门店排班服务</span>
-                                    <span class="plate__medium">钉钉开放平台 · AI听记 · 排班引擎</span>
-                                </span>
+                            <div class="mock mock--shift tilt" data-tilt aria-hidden="true">
+                                <div class="mock__bar"><span class="mock__dots"><i></i><i></i><i></i></span><span class="mock__title">本周排班 · 钉钉考勤</span></div>
+                                <div class="mock__body">
+                                    <div class="shift">
+                                        <div class="shift__head">
+                                            <span></span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                                        </div>
+                                        <div class="shift__row">
+                                            <span class="shift__name">店长</span>
+                                            <i class="shift__cell shift__cell--am"></i><i class="shift__cell shift__cell--am"></i><i class="shift__cell shift__cell--mid"></i><i class="shift__cell shift__cell--am"></i><i class="shift__cell shift__cell--am"></i><i class="shift__cell shift__cell--mid"></i><i class="shift__cell shift__cell--off"></i>
+                                        </div>
+                                        <div class="shift__row">
+                                            <span class="shift__name">后厨</span>
+                                            <i class="shift__cell shift__cell--mid"></i><i class="shift__cell shift__cell--pm"></i><i class="shift__cell shift__cell--mid"></i><i class="shift__cell shift__cell--pm"></i><i class="shift__cell shift__cell--mid"></i><i class="shift__cell shift__cell--off"></i><i class="shift__cell shift__cell--off"></i>
+                                        </div>
+                                        <div class="shift__row">
+                                            <span class="shift__name">前厅</span>
+                                            <i class="shift__cell shift__cell--pm"></i><i class="shift__cell shift__cell--mid"></i><i class="shift__cell shift__cell--pm"></i><i class="shift__cell shift__cell--mid"></i><i class="shift__cell shift__cell--pm"></i><i class="shift__cell shift__cell--pm"></i><i class="shift__cell shift__cell--mid"></i>
+                                        </div>
+                                    </div>
+                                    <div class="shift__foot">
+                                        <span class="mock__pill mock__pill--ok">已写入钉钉考勤</span>
+                                        <span class="shift__legend"><i class="shift__key shift__key--am"></i>早班<i class="shift__key shift__key--mid"></i>中班<i class="shift__key shift__key--pm"></i>晚班</span>
+                                    </div>
+                                </div>
                             </div>
                             <figcaption class="cap">
-                                <span>封面 04</span>
-                                <span>示意图，非项目截图</span>
+                                <span>界面示意 03</span>
+                                <span>代码绘制的示意图，非真实截图</span>
                                 <span class="cap__credit">作者：李俊颖</span>
                             </figcaption>
                         </figure>
                         <div class="work__info">
-                            <p class="work__kicker"><span class="num">项目 04</span><span class="badge">精选</span><span>门店运营</span></p>
-                            <h3 class="work__title" id="w04-title">钉钉门店排班服务</h3>
+                            <p class="work__kicker"><span class="num">项目 03</span><span class="badge">精选</span><span>门店运营</span></p>
+                            <h3 class="work__title" id="w03-title">钉钉门店排班服务</h3>
                             <div class="work__block">
-                                <p class="label">项目信息</p>
-                                <p class="work__desc">基于钉钉 AI 听记的门店自动排班，会议结束自动提取参会人员、匹配职务、生成排班并写入钉钉考勤系统。</p>
+                                <p class="label">背景与做法</p>
+                                <p class="work__desc">排班靠店长每周手工排，开完会还要把参会人、职务一个个敲进考勤系统。这个服务接上钉钉 AI 听记：会议结束后自动提取参会人员、匹配职务、生成排班表，再写入钉钉考勤。中间保留人工确认这一步——排班错了要赔的是营业，不是模型。</p>
                                 <dl class="work__facts">
                                     <div><dt>技术</dt><dd><ul class="tags"><li>钉钉开放平台</li><li>AI听记</li><li>排班引擎</li></ul></dd></div>
                                     <div><dt>链接</dt><dd><ul class="linklist"><li><a class="tlink" href="https://github.com/WEMoon957/paiban" target="_blank" rel="noopener"><i class="fa fa-github" aria-hidden="true"></i>源码<span class="visually-hidden">（在新标签页打开）</span></a></li></ul></dd></div>
@@ -343,8 +508,74 @@
                             </div>
                             <blockquote class="curator">
                                 <p class="label">背后想法</p>
-                                <p class="curator__quote">「把大模型能力压进点餐、排班、差评处理这些门店日常，用 Agent 把运营自动化，再以 SaaS 形式交付出去。」</p>
+                                <p class="curator__quote">「先把流程拆到能被验证的粒度，再让 Agent 逐步接管，保留人工复核的口子。」</p>
                                 <footer class="curator__cite">—— 摘自「研究方向 · AI + 门店运营」</footer>
+                            </blockquote>
+                        </div>
+                    </article>
+
+                    <!-- 项目 04 数字孪生楼宇 -->
+                    <article class="work work--reverse" aria-labelledby="w04-title" data-reveal>
+                        <figure class="work__figure">
+                            <div class="mock mock--twin tilt" data-tilt aria-hidden="true">
+                                <div class="mock__bar"><span class="mock__dots"><i></i><i></i><i></i></span><span class="mock__title">数字孪生 · 能耗看板</span></div>
+                                <div class="mock__body">
+                                    <div class="twin">
+                                        <svg class="twin__building" viewBox="0 0 200 200" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <defs>
+                                                <linearGradient id="tw" x1="0" y1="0" x2="1" y2="1">
+                                                    <stop offset="0" stop-color="#16a9f3"/><stop offset="1" stop-color="#6f2cf5"/>
+                                                </linearGradient>
+                                            </defs>
+                                            <g stroke="url(#tw)" stroke-width="1.8">
+                                                <path d="M100 22 L172 58 L100 94 L28 58 Z"/>
+                                                <path d="M28 58 L28 148 L100 184 L172 148 L172 58"/>
+                                                <path d="M100 94 L100 184"/>
+                                                <path d="M28 88 L100 124 L172 88" opacity=".55"/>
+                                                <path d="M28 118 L100 154 L172 118" opacity=".55"/>
+                                            </g>
+                                            <g class="twin__sensors">
+                                                <circle cx="100" cy="58" r="4.5" fill="#f52c6b"/>
+                                                <circle cx="64" cy="80" r="3.5" fill="#ff7045"/>
+                                                <circle cx="136" cy="80" r="3.5" fill="#16a9f3"/>
+                                                <circle cx="100" cy="110" r="3.5" fill="#6f2cf5"/>
+                                                <circle cx="64" cy="132" r="3.5" fill="#16a9f3"/>
+                                                <circle cx="136" cy="132" r="3.5" fill="#ff7045"/>
+                                            </g>
+                                        </svg>
+                                        <div class="twin__side">
+                                            <div class="twin__kpi"><span class="twin__kpi-val num">8.2%</span><span class="twin__kpi-lab">预测 MAPE</span></div>
+                                            <div class="twin__kpi"><span class="twin__kpi-val num">≈15%</span><span class="twin__kpi-lab">仿真节能</span></div>
+                                            <svg class="twin__chart" viewBox="0 0 160 60" fill="none" aria-hidden="true">
+                                                <path class="twin__area" d="M0 46 C 14 40, 22 12, 34 12 C 46 12, 52 44, 64 44 C 76 44, 84 26, 96 26 C 108 26, 114 50, 126 50 C 138 50, 146 18, 160 18 L160 60 L0 60 Z" fill="url(#tw)" opacity=".14"/>
+                                                <path class="twin__line" d="M0 46 C 14 40, 22 12, 34 12 C 46 12, 52 44, 64 44 C 76 44, 84 26, 96 26 C 108 26, 114 50, 126 50 C 138 50, 146 18, 160 18" stroke="url(#tw)" stroke-width="2.2" stroke-linecap="round"/>
+                                            </svg>
+                                            <p class="twin__note">24 小时负荷预测 · 实际 vs 预测</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <figcaption class="cap">
+                                <span>界面示意 04</span>
+                                <span>代码绘制的示意图，非真实截图</span>
+                                <span class="cap__credit">作者：李俊颖</span>
+                            </figcaption>
+                        </figure>
+                        <div class="work__info">
+                            <p class="work__kicker"><span class="num">项目 04</span><span class="badge">精选</span><span>楼宇物联网</span></p>
+                            <h3 class="work__title" id="w04-title">数字孪生智能楼宇能耗优化与安全预警系统</h3>
+                            <div class="work__block">
+                                <p class="label">背景与做法</p>
+                                <p class="work__desc">楼宇能耗看不到趋势，空调温度靠人调，既费电又容易出安全问题。我用 Three.js 搭 3D 数字孪生场景，自研采集节点与网关经 MQTT 汇聚数据；后端用 CNN → BiLSTM → Attention 预测 24 小时能耗，测试集 MAPE 8.2%、R² 0.52；再把空调温度设定建模成 MDP，用 DQN 训练 5000 轮学出控制策略，仿真环境里节能约 15%。</p>
+                                <dl class="work__facts">
+                                    <div><dt>技术</dt><dd><ul class="tags"><li>Three.js</li><li>CNN-LSTM</li><li>DQN</li><li>MQTT</li><li>Flask</li></ul></dd></div>
+                                    <div><dt>链接</dt><dd><ul class="linklist"><li><a class="tlink" href="%E6%95%B0%E5%AD%97%E5%AD%AA%E7%94%9F%E6%99%BA%E8%83%BD%E6%A5%BC%E5%AE%87%E8%83%BD%E8%80%97%E4%BC%98%E5%8C%96%E5%92%8C%E5%AE%89%E5%85%A8%E9%A2%84%E8%AD%A6%E7%B3%BB%E7%BB%9F(final).docx" download="数字孪生智能楼宇能耗优化和安全预警系统.docx"><i class="fa fa-file-text-o" aria-hidden="true"></i>论文</a></li></ul></dd></div>
+                                </dl>
+                            </div>
+                            <blockquote class="curator">
+                                <p class="label">背后想法</p>
+                                <p class="curator__quote">「模型、部署、后端、前端，我都能自己跑通。」</p>
+                                <footer class="curator__cite">—— 摘自「关于我」</footer>
                             </blockquote>
                         </div>
                     </article>
@@ -352,7 +583,7 @@
             </div>
         </section>
 
-        <!-- 03 全部项目：可搜索、按场景筛选 -->
+        <!-- ================= 03 全部项目 ================= -->
         <section class="section" id="works" tabindex="-1" aria-labelledby="works-title">
             <span class="deco deco--plus deco--tr" aria-hidden="true"></span>
             <span class="deco deco--ring deco--bl" aria-hidden="true"></span>
@@ -379,6 +610,8 @@
                             <button class="chip" type="button" aria-pressed="false" data-scene-btn="featured"><span class="chip__label">精选</span> <span class="chip__count num" data-count></span></button>
                             <button class="chip" type="button" aria-pressed="false" data-scene-btn="store"><span class="chip__label">门店运营</span> <span class="chip__count num" data-count></span></button>
                             <button class="chip" type="button" aria-pressed="false" data-scene-btn="hr"><span class="chip__label">招聘人事</span> <span class="chip__count num" data-count></span></button>
+                            <button class="chip" type="button" aria-pressed="false" data-scene-btn="model"><span class="chip__label">模型部署</span> <span class="chip__count num" data-count></span></button>
+                            <button class="chip" type="button" aria-pressed="false" data-scene-btn="agent"><span class="chip__label">智能体</span> <span class="chip__count num" data-count></span></button>
                             <button class="chip" type="button" aria-pressed="false" data-scene-btn="marketing"><span class="chip__label">营销内容</span> <span class="chip__count num" data-count></span></button>
                             <button class="chip" type="button" aria-pressed="false" data-scene-btn="iot"><span class="chip__label">楼宇物联网</span> <span class="chip__count num" data-count></span></button>
                         </div>
@@ -393,7 +626,7 @@
                                 <div data-work-text>
                                     <p class="work-row__kicker"><span class="num">01</span><span class="badge">精选</span><span>门店运营</span></p>
                                     <h3 class="work-row__title" id="idx-01-title">店赢OS</h3>
-                                    <p class="work-row__desc">Multi-Agent 驱动的开源门店运营平台，专注餐饮/零售的差评自动处理、客诉智能分诊、支付纠纷全链路自动化，MIT 开源、可私有化部署。</p>
+                                    <p class="work-row__desc">Multi-Agent 驱动的开源门店运营平台：差评自动处理、客诉智能分诊、支付纠纷全链路自动化，MIT 开源、可私有化部署。</p>
                                     <ul class="tags"><li>Go</li><li>Vue3</li><li>Multi-Agent</li></ul>
                                 </div>
                                 <ul class="linklist work-row__links">
@@ -403,28 +636,13 @@
                             </div>
                         </article>
                     </li>
-                    <li data-work data-scene="marketing">
+                    <li data-work data-scene="store" data-featured>
                         <article class="work-row card spot" aria-labelledby="idx-02-title">
                             <div class="work-row__inner">
                                 <div data-work-text>
-                                    <p class="work-row__kicker"><span class="num">02</span><span>营销内容</span></p>
-                                    <h3 class="work-row__title" id="idx-02-title">千店拓客 · video_ai</h3>
-                                    <p class="work-row__desc">AI 营销视频生成系统，数字人口播视频 + 爆款文案，内置客户端与授权分发体系，可商业化交付。</p>
-                                    <ul class="tags"><li>Node.js</li><li>Vue3</li><li>阿里云百炼</li></ul>
-                                </div>
-                                <ul class="linklist work-row__links">
-                                    <li><a class="tlink" href="https://github.com/WEMoon957/video_ai" target="_blank" rel="noopener"><i class="fa fa-github" aria-hidden="true"></i>源码<span class="visually-hidden">（在新标签页打开）</span></a></li>
-                                </ul>
-                            </div>
-                        </article>
-                    </li>
-                    <li data-work data-scene="store" data-featured>
-                        <article class="work-row card spot" aria-labelledby="idx-03-title">
-                            <div class="work-row__inner">
-                                <div data-work-text>
-                                    <p class="work-row__kicker"><span class="num">03</span><span class="badge">精选</span><span>门店运营</span></p>
-                                    <h3 class="work-row__title" id="idx-03-title">AIordering 智能点餐</h3>
-                                    <p class="work-row__desc">基于 LangChain + 大模型的餐厅点餐智能体，自然语言对话完成菜品查询、按人数智能推荐，Text-to-SQL 生成安全 SQL 查询。</p>
+                                    <p class="work-row__kicker"><span class="num">02</span><span class="badge">精选</span><span>门店运营</span></p>
+                                    <h3 class="work-row__title" id="idx-02-title">AIordering 智能点餐</h3>
+                                    <p class="work-row__desc">自然语言对话完成菜品查询与按人数、口味的智能推荐，Text-to-SQL 生成受控的安全 SQL。</p>
                                     <ul class="tags"><li>LangChain</li><li>TypeScript</li><li>Text-to-SQL</li></ul>
                                 </div>
                                 <ul class="linklist work-row__links">
@@ -434,12 +652,12 @@
                         </article>
                     </li>
                     <li data-work data-scene="store" data-featured>
-                        <article class="work-row card spot" aria-labelledby="idx-04-title">
+                        <article class="work-row card spot" aria-labelledby="idx-03-title">
                             <div class="work-row__inner">
                                 <div data-work-text>
-                                    <p class="work-row__kicker"><span class="num">04</span><span class="badge">精选</span><span>门店运营</span></p>
-                                    <h3 class="work-row__title" id="idx-04-title">钉钉门店排班服务</h3>
-                                    <p class="work-row__desc">基于钉钉 AI 听记的门店自动排班，会议结束自动提取参会人员、匹配职务、生成排班并写入钉钉考勤系统。</p>
+                                    <p class="work-row__kicker"><span class="num">03</span><span class="badge">精选</span><span>门店运营</span></p>
+                                    <h3 class="work-row__title" id="idx-03-title">钉钉门店排班服务</h3>
+                                    <p class="work-row__desc">基于钉钉 AI 听记的自动排班：会议结束自动提取参会人员、匹配职务、生成排班并写入钉钉考勤。</p>
                                     <ul class="tags"><li>钉钉开放平台</li><li>AI听记</li><li>排班引擎</li></ul>
                                 </div>
                                 <ul class="linklist work-row__links">
@@ -448,13 +666,58 @@
                             </div>
                         </article>
                     </li>
-                    <li data-work data-scene="hr">
+                    <li data-work data-scene="iot" data-featured>
+                        <article class="work-row card spot" aria-labelledby="idx-04-title">
+                            <div class="work-row__inner">
+                                <div data-work-text>
+                                    <p class="work-row__kicker"><span class="num">04</span><span class="badge">精选</span><span>楼宇物联网</span></p>
+                                    <h3 class="work-row__title" id="idx-04-title">数字孪生智能楼宇能耗优化与安全预警系统</h3>
+                                    <p class="work-row__desc">本科毕业论文：Three.js 楼宇 3D 孪生 + MQTT 采集 + CNN-BiLSTM-Attention 负荷预测（MAPE 8.2%）+ DQN 温度调控（仿真节能约 15%）。</p>
+                                    <ul class="tags"><li>Three.js</li><li>CNN-LSTM</li><li>DQN</li><li>MQTT</li></ul>
+                                </div>
+                                <ul class="linklist work-row__links">
+                                    <li><a class="tlink" href="%E6%95%B0%E5%AD%97%E5%AD%AA%E7%94%9F%E6%99%BA%E8%83%BD%E6%A5%BC%E5%AE%87%E8%83%BD%E8%80%97%E4%BC%98%E5%8C%96%E5%92%8C%E5%AE%89%E5%85%A8%E9%A2%84%E8%AD%A6%E7%B3%BB%E7%BB%9F(final).docx" download="数字孪生智能楼宇能耗优化和安全预警系统.docx"><i class="fa fa-file-text-o" aria-hidden="true"></i>论文</a></li>
+                                </ul>
+                            </div>
+                        </article>
+                    </li>
+                    <li data-work data-scene="agent">
                         <article class="work-row card spot" aria-labelledby="idx-05-title">
                             <div class="work-row__inner">
                                 <div data-work-text>
-                                    <p class="work-row__kicker"><span class="num">05</span><span>招聘人事</span></p>
-                                    <h3 class="work-row__title" id="idx-05-title">AI 面试智能体 · hragent</h3>
-                                    <p class="work-row__desc">基于 LangGraph + LangChain 的多轮面试智能体：候选人通过对话完成面试，Agent 依据岗位 JD 与简历智能出题、自动追问，按评分维度逐题打分并生成面试报告，支持断点恢复、并发压测与飞书 HR 自动通知。</p>
+                                    <p class="work-row__kicker"><span class="num">05</span><span>智能体</span></p>
+                                    <h3 class="work-row__title" id="idx-05-title">AI Agent 智能助手</h3>
+                                    <p class="work-row__desc">LangGraph 状态图实现主控 Agent 调度规划 / 执行 / 反思三个子 Agent，ReAct 驱动推理-行动循环；8 个可插拔工具统一 Function Calling；Chroma + bge-large-zh-v1.5 知识库，带引用问答；WebSocket 实时推送执行过程。</p>
+                                    <ul class="tags"><li>LangGraph</li><li>FastAPI</li><li>React</li><li>Chroma</li></ul>
+                                </div>
+                                <ul class="linklist work-row__links">
+                                    <li><span class="tlink tlink--plain">个人全栈项目</span></li>
+                                </ul>
+                            </div>
+                        </article>
+                    </li>
+                    <li data-work data-scene="model">
+                        <article class="work-row card spot" aria-labelledby="idx-06-title">
+                            <div class="work-row__inner">
+                                <div data-work-text>
+                                    <p class="work-row__kicker"><span class="num">06</span><span>模型部署</span></p>
+                                    <h3 class="work-row__title" id="idx-06-title">大模型本地部署与 API 服务</h3>
+                                    <p class="work-row__desc">在 AutoDL RTX 4090 与本地 RTX 4060 上用 vLLM 部署 deepseek-r1-7b，Ollama 跑 14B 模型做本地调试，llama.cpp Q4_K_M 量化适配低显存；FastAPI 封装 OpenAI 兼容接口，Docker Compose 编排模型服务 + Nginx + Redis。</p>
+                                    <ul class="tags"><li>vLLM</li><li>Ollama</li><li>llama.cpp</li><li>FastAPI</li><li>Docker</li></ul>
+                                </div>
+                                <ul class="linklist work-row__links">
+                                    <li><span class="tlink tlink--plain">个人项目</span></li>
+                                </ul>
+                            </div>
+                        </article>
+                    </li>
+                    <li data-work data-scene="hr">
+                        <article class="work-row card spot" aria-labelledby="idx-07-title">
+                            <div class="work-row__inner">
+                                <div data-work-text>
+                                    <p class="work-row__kicker"><span class="num">07</span><span>招聘人事</span></p>
+                                    <h3 class="work-row__title" id="idx-07-title">AI 面试智能体 · hragent</h3>
+                                    <p class="work-row__desc">基于 LangGraph 的多轮面试智能体：候选人对话完成面试，Agent 依据岗位 JD 与简历智能出题、自动追问，按评分维度逐题打分并生成面试报告，支持断点恢复、并发压测与飞书 HR 自动通知。</p>
                                     <ul class="tags"><li>LangGraph</li><li>FastAPI</li><li>PostgreSQL</li></ul>
                                 </div>
                                 <ul class="linklist work-row__links">
@@ -464,12 +727,12 @@
                         </article>
                     </li>
                     <li data-work data-scene="hr">
-                        <article class="work-row card spot" aria-labelledby="idx-06-title">
+                        <article class="work-row card spot" aria-labelledby="idx-08-title">
                             <div class="work-row__inner">
                                 <div data-work-text>
-                                    <p class="work-row__kicker"><span class="num">06</span><span>招聘人事</span></p>
-                                    <h3 class="work-row__title" id="idx-06-title">BenATS · AI 人事工作台</h3>
-                                    <p class="work-row__desc">本地运行、证据驱动的 AI 人事工作台：BOSS / 智联招聘候选人自动获取、AI 预评分与批量简历筛选、电话录音 ASR 转写整理，以及飞书打卡同步与考勤核算，招聘全流程可跟踪、每个判断可回溯。</p>
+                                    <p class="work-row__kicker"><span class="num">08</span><span>招聘人事</span></p>
+                                    <h3 class="work-row__title" id="idx-08-title">BenATS · AI 人事工作台</h3>
+                                    <p class="work-row__desc">本地运行、证据驱动的 AI 人事工作台：BOSS / 智联招聘候选人自动获取、AI 预评分与批量简历筛选、电话录音 ASR 转写整理，以及飞书打卡同步与考勤核算，每个判断可回溯。</p>
                                     <ul class="tags"><li>Python</li><li>FastAPI</li><li>React</li></ul>
                                 </div>
                                 <ul class="linklist work-row__links">
@@ -478,32 +741,32 @@
                             </div>
                         </article>
                     </li>
-                    <li data-work data-scene="iot">
-                        <article class="work-row card spot" aria-labelledby="idx-07-title">
-                            <div class="work-row__inner">
-                                <div data-work-text>
-                                    <p class="work-row__kicker"><span class="num">07</span><span>楼宇物联网</span></p>
-                                    <h3 class="work-row__title" id="idx-07-title">数字孪生智能楼宇能耗优化与安全预警系统</h3>
-                                    <p class="work-row__desc">本科毕业论文项目：基于 Three.js + WebGL 构建楼宇 3D 数字孪生场景，自研能耗采集节点与网关硬件，经 MQTT 物联网协议汇聚数据；Flask/FastAPI 后端集成 LSTM 负荷预测模型生成节能调控策略，实现能耗监控与安全预警闭环。</p>
-                                    <ul class="tags"><li>Three.js</li><li>LSTM</li><li>Flask/FastAPI</li><li>IoT/MQTT</li></ul>
-                                </div>
-                                <ul class="linklist work-row__links">
-                                    <li><a class="tlink" href="%E6%95%B0%E5%AD%97%E5%AD%AA%E7%94%9F%E6%99%BA%E8%83%BD%E6%A5%BC%E5%AE%87%E8%83%BD%E8%80%97%E4%BC%98%E5%8C%96%E5%92%8C%E5%AE%89%E5%85%A8%E9%A2%84%E8%AD%A6%E7%B3%BB%E7%BB%9F(final).docx" download="数字孪生智能楼宇能耗优化和安全预警系统.docx"><i class="fa fa-file-text-o" aria-hidden="true"></i>论文</a></li>
-                                </ul>
-                            </div>
-                        </article>
-                    </li>
                     <li data-work data-scene="hr">
-                        <article class="work-row card spot" aria-labelledby="idx-08-title">
+                        <article class="work-row card spot" aria-labelledby="idx-09-title">
                             <div class="work-row__inner">
                                 <div data-work-text>
-                                    <p class="work-row__kicker"><span class="num">08</span><span>招聘人事</span></p>
-                                    <h3 class="work-row__title" id="idx-08-title">笨二娘筹建中台 · 后端服务</h3>
-                                    <p class="work-row__desc">餐饮连锁品牌筹建/人事中台后端：FastAPI + PostgreSQL 真实底座（登录/组织/人员/权限/附件），打通飞书与企业微信双通道通讯录同步、门店扫码入离职、招聘全链路、薪酬与法大大电子签；跨系统写入统一走服务 Key + 写保护 + 幂等的受控通道。</p>
+                                    <p class="work-row__kicker"><span class="num">09</span><span>招聘人事</span></p>
+                                    <h3 class="work-row__title" id="idx-09-title">笨二娘筹建中台 · 后端服务</h3>
+                                    <p class="work-row__desc">餐饮连锁品牌筹建 / 人事后端：FastAPI + PostgreSQL 真实底座，打通飞书与企业微信双通道通讯录同步、门店扫码入离职、招聘全链路、薪酬与电子签；跨系统写入统一走服务 Key + 写保护 + 幂等的受控通道。</p>
                                     <ul class="tags"><li>FastAPI</li><li>PostgreSQL</li><li>Redis</li><li>飞书/企微</li></ul>
                                 </div>
                                 <ul class="linklist work-row__links">
                                     <li><a class="tlink" href="https://gitee.com/ben-er-niang/benerniang-server" target="_blank" rel="noopener"><i class="fa fa-external-link" aria-hidden="true"></i>Gitee 源码<span class="visually-hidden">（在新标签页打开）</span></a></li>
+                                </ul>
+                            </div>
+                        </article>
+                    </li>
+                    <li data-work data-scene="marketing">
+                        <article class="work-row card spot" aria-labelledby="idx-10-title">
+                            <div class="work-row__inner">
+                                <div data-work-text>
+                                    <p class="work-row__kicker"><span class="num">10</span><span>营销内容</span></p>
+                                    <h3 class="work-row__title" id="idx-10-title">千店拓客 · video_ai</h3>
+                                    <p class="work-row__desc">AI 营销视频生成系统：数字人口播视频 + 爆款文案，内置客户端与授权分发体系，可商业化交付。</p>
+                                    <ul class="tags"><li>Node.js</li><li>Vue3</li><li>阿里云百炼</li></ul>
+                                </div>
+                                <ul class="linklist work-row__links">
+                                    <li><a class="tlink" href="https://github.com/WEMoon957/video_ai" target="_blank" rel="noopener"><i class="fa fa-github" aria-hidden="true"></i>源码<span class="visually-hidden">（在新标签页打开）</span></a></li>
                                 </ul>
                             </div>
                         </article>
@@ -519,7 +782,7 @@
             </div>
         </section>
 
-        <!-- 04 技术栈（沿用原站锚点 #skills） -->
+        <!-- ================= 04 技术栈 ================= -->
         <section class="section section--tint" id="skills" tabindex="-1" aria-labelledby="skills-title">
             <span class="deco deco--ring deco--br" aria-hidden="true"></span>
             <span class="deco deco--dot deco--tl" aria-hidden="true"></span>
@@ -533,29 +796,42 @@
                 <div class="tools" data-reveal-group>
                     <article class="tool card spot">
                         <span class="tool__icon tool__icon--violet" aria-hidden="true"><i class="fa fa-sitemap"></i></span>
-                        <h3 class="tool__title">AI &amp; 智能体</h3>
+                        <h3 class="tool__title">Agent 开发</h3>
                         <ul class="tool__list">
-                            <li>LangChain / 大模型应用</li>
-                            <li>Multi-Agent 架构</li>
-                            <li>Text-to-SQL / RAG</li>
+                            <li>LangChain / LangGraph 多智能体编排</li>
+                            <li>Function Calling 工具链</li>
+                            <li>RAG（Chroma / Milvus）</li>
+                            <li>ReAct 自主规划 · Prompt Engineering</li>
                         </ul>
                     </article>
                     <article class="tool card spot">
                         <span class="tool__icon tool__icon--sky" aria-hidden="true"><i class="fa fa-cube"></i></span>
-                        <h3 class="tool__title">前端开发</h3>
+                        <h3 class="tool__title">模型与部署</h3>
                         <ul class="tool__list">
-                            <li>Vue3 / Vite / TypeScript</li>
-                            <li>Three.js / 3D 可视化</li>
-                            <li>小程序 / 响应式</li>
+                            <li>vLLM / Ollama / llama.cpp 部署与量化</li>
+                            <li>FastAPI 封装 OpenAI 兼容接口</li>
+                            <li>ONNX / TorchScript 模型导出</li>
+                            <li>Few-shot · CoT · ReAct 提示策略</li>
                         </ul>
                     </article>
                     <article class="tool card spot">
-                        <span class="tool__icon tool__icon--sunset" aria-hidden="true"><i class="fa fa-server"></i></span>
-                        <h3 class="tool__title">后端 &amp; 集成</h3>
+                        <span class="tool__icon tool__icon--sunset" aria-hidden="true"><i class="fa fa-line-chart"></i></span>
+                        <h3 class="tool__title">模型训练</h3>
                         <ul class="tool__list">
-                            <li>Go / Node.js / Express</li>
-                            <li>钉钉开放平台 / AI听记</li>
-                            <li>阿里云百炼 / 千问</li>
+                            <li>PyTorch · CNN / LSTM / Attention 时序建模</li>
+                            <li>DQN 强化学习</li>
+                            <li>数据清洗与特征工程</li>
+                            <li>MAPE / R² 等指标评估与调优</li>
+                        </ul>
+                    </article>
+                    <article class="tool card spot">
+                        <span class="tool__icon tool__icon--mint" aria-hidden="true"><i class="fa fa-server"></i></span>
+                        <h3 class="tool__title">工程与前端</h3>
+                        <ul class="tool__list">
+                            <li>Docker / Docker Compose · Linux · Git</li>
+                            <li>FastAPI / Flask · Redis / PostgreSQL / InfluxDB</li>
+                            <li>Vue3 / React / TypeScript / Three.js</li>
+                            <li>MQTT 物联网协议 · 钉钉 / 飞书 / 企微开放平台</li>
                         </ul>
                     </article>
                 </div>
@@ -565,22 +841,27 @@
                     <div class="marquee" data-marquee>
                         <ul class="tags tags--lg" data-marquee-track>
                             <li>Multi-Agent</li>
+                            <li>LangGraph</li>
                             <li>LangChain</li>
                             <li>Text-to-SQL</li>
-                            <li>Go</li>
-                            <li>Vue3</li>
+                            <li>RAG</li>
+                            <li>vLLM</li>
+                            <li>llama.cpp 量化</li>
+                            <li>Function Calling</li>
+                            <li>PyTorch</li>
+                            <li>DQN</li>
+                            <li>FastAPI</li>
+                            <li>Docker</li>
+                            <li>Three.js</li>
                             <li>钉钉开放平台</li>
-                            <li>阿里云百炼</li>
-                            <li>Agent开发</li>
-                            <li>MCP</li>
-                            <li>模型部署</li>
+                            <li>MQTT</li>
                         </ul>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 05 联系我（沿用原站锚点 #contact） -->
+        <!-- ================= 05 联系我 ================= -->
         <section class="section" id="contact" tabindex="-1" aria-labelledby="contact-title">
             <span class="deco deco--plus deco--tl" aria-hidden="true"></span>
             <span class="deco deco--ring deco--br" aria-hidden="true"></span>
@@ -594,7 +875,7 @@
                 <div class="visit-grid" data-reveal>
                     <dl class="visit">
                         <div><dt class="label">关于本站</dt><dd>这是我的个人主页，用来介绍我自己，也集中展示我做过的项目。</dd></div>
-                        <div><dt class="label">浏览方式</dt><dd>无需注册或登录，直接浏览即可。</dd></div>
+                        <div><dt class="label">我能做什么</dt><dd>Multi-Agent 系统设计与编排、大模型本地部署与量化、Agent 工具链与 RAG、业务系统的 AI 化改造，以及配套的前后端交付。</dd></div>
                         <div><dt class="label">项目访问</dt><dd>「源码」「演示」链接在新标签页打开，指向 GitHub 或 Gitee；「论文」为直接下载。这些站点能否打开，取决于你所在网络对它们的访问情况。</dd></div>
                         <div><dt class="label">资料下载</dt><dd>简历（PDF，1 页）与本科毕业论文（Word 文档）可从右侧「联系」卡片下载。</dd></div>
                         <div><dt class="label">无障碍</dt><dd>全部链接与控件均可用键盘（Tab / Shift + Tab）操作，焦点位置清晰可见；动效遵循设备的「减少动态效果」设置；文字可随浏览器缩放。</dd></div>
@@ -655,6 +936,9 @@
         <i class="fa fa-angle-up" aria-hidden="true"></i>
     </button>
 
+    <script src="vendor/gsap.min.js"></script>
+    <script src="vendor/ScrollTrigger.min.js"></script>
+    <script src="js/hero.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>
